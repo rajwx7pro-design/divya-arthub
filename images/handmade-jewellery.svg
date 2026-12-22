@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+  <defs>
+    <linearGradient id="jewelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1f2e"/>
+      <stop offset="100%" style="stop-color:#0d0d0d"/>
+    </linearGradient>
+    <radialGradient id="goldGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#f4d98f"/>
+      <stop offset="50%" style="stop-color:#d4a853"/>
+      <stop offset="100%" style="stop-color:#8B6914"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#jewelBg)"/>
+  <path d="M100 200 Q200 160 300 200" fill="none" stroke="url(#goldGrad)" stroke-width="4"/>
+  <path d="M120 210 Q200 180 280 210" fill="none" stroke="url(#goldGrad)" stroke-width="2" opacity="0.6"/>
+  <ellipse cx="200" cy="230" rx="35" ry="45" fill="url(#goldGrad)" stroke="#8B6914" stroke-width="2"/>
+  <ellipse cx="200" cy="230" rx="25" ry="35" fill="none" stroke="#f4d98f" stroke-width="2"/>
+  <circle cx="200" cy="230" r="12" fill="#8B1A1A"/>
+  <ellipse cx="140" cy="320" rx="15" ry="30" fill="url(#goldGrad)" stroke="#8B6914" stroke-width="1.5"/>
+  <circle cx="140" cy="320" r="6" fill="#8B1A1A"/>
+  <ellipse cx="260" cy="320" rx="15" ry="30" fill="url(#goldGrad)" stroke="#8B6914" stroke-width="1.5"/>
+  <circle cx="260" cy="320" r="6" fill="#8B1A1A"/>
+  <text x="200" y="460" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#f4d98f" opacity="0.6">Handmade Jewellery</text>
+</svg>

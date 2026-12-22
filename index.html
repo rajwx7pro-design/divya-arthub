@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artist Divya Studio | Handmade Art & Custom Bookings</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Sticky Glassmorphic Navbar -->
+    <nav class="navbar" id="navbar">
+        <div class="container nav-content">
+            <a href="#" class="logo" id="logo-link">
+                <span class="logo-emblem">D</span>
+                <span class="logo-text">Artist Divya Studio</span>
+            </a>
+
+            <div class="nav-center">
+                <a href="#services" class="nav-link">Services</a>
+                <a href="#products" class="nav-link">Products</a>
+                <a href="#gallery" class="nav-link">Portfolio</a>
+                <a href="#reviews" class="nav-link">Reviews</a>
+            </div>
+
+            <div class="nav-actions" id="nav-actions">
+                <!-- Populated by JS based on auth state -->
+            </div>
+        </div>
+
+        <!-- User Dropdown -->
+        <div id="user-dropdown" class="user-dropdown hidden">
+            <div class="dropdown-header">
+                <p id="dropdown-user-name">Guest</p>
+                <p id="dropdown-user-mobile"></p>
+            </div>
+            <ul class="dropdown-links">
+                <li id="my-orders-btn"><i class="fa-solid fa-box-archive"></i> My Orders</li>
+                <li id="chat-btn"><i class="fa-solid fa-comments"></i> Chat with Studio</li>
+                <li id="admin-panel-btn" class="hidden"><i class="fa-solid fa-user-shield"></i> Admin Panel</li>
+                <li id="logout-btn" class="logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section - Full Bleed -->
+    <header class="hero" id="hero">
+        <div class="hero-bg" style="background-image: url('images/pencil-sketch.svg')"></div>
+        <div class="hero-overlay"></div>
+        <div class="container hero-content">
+            <span class="hero-badge">Handmade Art Studio</span>
+            <h1>Handmade Art, <br><span class="gold-gradient">Crafted With Soul</span></h1>
+            <p class="hero-subtitle">Bespoke pencil sketches, blood art, bridal mehandi, rangoli installations, and handcrafted jewellery — each piece a masterpiece of tradition and detail.</p>
+            <div class="hero-cta-group">
+                <a href="#services" class="btn btn-primary btn-lg">Explore Services</a>
+                <a href="#products" class="btn btn-outline btn-lg">Shop Jewellery</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- SERVICES SECTION - Custom Art & Event Bookings -->
+    <section id="services" class="services">
+        <div class="container">
+            <header class="section-header">
+                <h2 class="section-title">Custom Art &amp; Event Services</h2>
+                <p class="section-subtitle">Personalized sketches, bridal mehandi, and rangoli installations — booked for your special moments</p>
+            </header>
+
+            <div class="services-grid" id="services-grid">
+                <!-- Service cards injected by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- PRODUCTS SECTION - Traditional & Handmade Jewellery -->
+    <section id="products" class="products">
+        <div class="container">
+            <header class="section-header">
+                <h2 class="section-title">Jewellery Products</h2>
+                <p class="section-subtitle">Traditional &amp; handmade pearl jewellery sets — each piece crafted with kesar moti elegance</p>
+            </header>
+
+            <div class="products-grid" id="products-grid">
+                <!-- Product cards injected by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Portfolio Gallery -->
+    <section id="gallery" class="gallery bg-slate">
+        <div class="container">
+            <header class="section-header">
+                <h2 class="section-title">Studio Portfolio</h2>
+                <p class="section-subtitle">Recent works from our studio — tap to view details</p>
+            </header>
+
+            <div class="gallery-grid" id="gallery-grid">
+                <!-- Gallery items injected by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Client Reviews -->
+    <section id="reviews" class="reviews">
+        <div class="container">
+            <header class="section-header">
+                <h2 class="section-title">What Our Clients Say</h2>
+                <p class="section-subtitle">Real stories from happy customers</p>
+            </header>
+
+            <div class="reviews-grid" id="reviews-grid">
+                <!-- Review cards injected by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <span class="logo-emblem">D</span>
+                <span class="logo-text">Artist Divya Studio</span>
+                <p>Spreading joy through handmade traditional and contemporary Indian art.</p>
+                <div class="social-links">
+                    <a href="https://instagram.com/divya_arthub" target="_blank" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="https://wa.me/919307952219" target="_blank" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+            <div class="footer-links">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="#services">Custom Art Services</a></li>
+                    <li><a href="#products">Jewellery Products</a></li>
+                    <li><a href="#gallery">Portfolio</a></li>
+                    <li><a href="#reviews">Client Reviews</a></li>
+                    <li><a href="#" id="footer-admin-link">Admin Panel</a></li>
+                </ul>
+            </div>
+            <div class="footer-contact">
+                <h4>Contact</h4>
+                <p><i class="fa-solid fa-phone"></i> +91 9307952219</p>
+                <p><i class="fa-solid fa-envelope"></i> studio@divyaarthub.com</p>
+                <p><i class="fa-solid fa-location-dot"></i> Pan-India Service</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 Artist Divya Studio. Crafted with Passion.</p>
+        </div>
+    </footer>
+
+    <!-- MODALS -->
+
+    <!-- Sign In / Sign Up Modal -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content auth-content">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+
+            <!-- Demo OTP Banner -->
+            <div id="demo-otp-banner" class="demo-otp-banner hidden">
+                <i class="fa-solid fa-flask"></i>
+                <span id="demo-otp-text">Demo Mode: Your OTP is <strong id="demo-otp-code">123456</strong></span>
+                <button class="close-banner" onclick="this.parentElement.classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Step 1: Name & Mobile -->
+            <div id="auth-step-1">
+                <h3>Sign In to Your Studio</h3>
+                <p class="form-hint">Enter your name and mobile number to receive a 6-digit OTP</p>
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="auth-name" placeholder="Your Name" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Mobile Number</label>
+                    <div class="phone-input-wrapper">
+                        <span class="country-code">+91</span>
+                        <input type="tel" id="auth-mobile" placeholder="10-digit number" maxlength="10" pattern="[0-9]{10}" required>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-block" id="send-otp-btn">Send OTP</button>
+                <p class="form-hint" style="text-align:center; margin-top:12px;">Demo OTP will appear above — no SMS needed</p>
+            </div>
+
+            <!-- Step 2: OTP Verification -->
+            <div id="auth-step-2" class="hidden">
+                <h3>Verify OTP</h3>
+                <p class="form-hint">We've sent a 6-digit code to <span id="otp-mobile-display"></span></p>
+                <div class="otp-input-container" id="otp-inputs">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                    <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+                </div>
+                <div class="otp-actions">
+                    <button type="button" class="btn btn-primary btn-block" id="verify-otp-btn">Verify &amp; Sign In</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="resend-otp-btn" disabled>Resend in <span id="resend-timer">30</span>s</button>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="back-to-auth">← Change Number</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Service Booking Modal -->
+    <div id="booking-modal" class="modal">
+        <div class="modal-content booking-content">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+
+            <h2 class="section-title" id="booking-title">Book Pencil Sketch</h2>
+
+            <form id="booking-form">
+                <div class="booking-grid">
+                    <!-- Left: Customer Details -->
+                    <div class="booking-details">
+                        <h4>Customer Details</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Full Name <span class="required">*</span></label>
+                                <input type="text" id="booking-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Mobile <span class="required">*</span></label>
+                                <input type="tel" id="booking-mobile" maxlength="10" pattern="[0-9]{10}" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Address <span class="required">*</span></label>
+                            <textarea id="booking-address" rows="2" placeholder="Full address for delivery / event venue" required></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>City <span class="required">*</span></label>
+                                <input type="text" id="booking-city" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Pincode <span class="required">*</span></label>
+                                <input type="text" id="booking-pincode" maxlength="6" pattern="[0-9]{6}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Service Options & Price -->
+                    <div class="booking-options">
+                        <h4>Service Configuration</h4>
+
+                        <!-- Size/Variant Selector -->
+                        <div class="form-group" id="size-variant-group">
+                            <label>Select Size / Variant <span class="required">*</span></label>
+                            <select id="booking-size-variant" required>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+
+                        <!-- Custom Size Inputs (for Sketches) -->
+                        <div id="custom-size-group" class="hidden">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Height (inches) <span class="required">*</span></label>
+                                    <input type="number" id="custom-height" min="1" max="100" step="0.5" placeholder="e.g., 12" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Width (inches) <span class="required">*</span></label>
+                                    <input type="number" id="custom-width" min="1" max="100" step="0.5" placeholder="e.g., 10" required>
+                                </div>
+                            </div>
+                            <p class="form-hint">Price = Height × Width × ₹18/sq.in (rounded to .99)</p>
+                        </div>
+
+                        <!-- Event Date & Time (for Events) -->
+                        <div id="event-datetime-group" class="hidden">
+                            <div class="form-group">
+                                <label>Event Date <span class="required">*</span></label>
+                                <input type="date" id="booking-event-date" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Start Time <span class="required">*</span></label>
+                                <select id="booking-start-time" required>
+                                    <!-- Time slots populated dynamically -->
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Duration (hours)</label>
+                                <select id="booking-duration">
+                                    <option value="2">2 Hours</option>
+                                    <option value="3" selected>3 Hours</option>
+                                    <option value="4">4 Hours</option>
+                                    <option value="5">5 Hours</option>
+                                    <option value="6">6 Hours</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Price Breakdown -->
+                        <div class="price-breakdown" id="price-breakdown">
+                            <div class="price-row">
+                                <span>MRP</span>
+                                <span id="price-mrp">₹0</span>
+                            </div>
+                            <div class="price-row">
+                                <span>Studio Price</span>
+                                <span id="price-studio">₹0</span>
+                            </div>
+                            <div class="price-row highlight">
+                                <span>Token Today (33%)</span>
+                                <span id="price-token">₹0</span>
+                            </div>
+                            <div class="price-row">
+                                <span>Balance on Completion</span>
+                                <span id="price-balance">₹0</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block btn-lg">Confirm Booking</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Product Order Modal (for Jewellery) -->
+    <div id="product-order-modal" class="modal">
+        <div class="modal-content booking-content">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+
+            <h2 class="section-title" id="product-order-title">Order Product</h2>
+
+            <form id="product-order-form">
+                <div class="booking-grid">
+                    <!-- Left: Customer Details -->
+                    <div class="booking-details">
+                        <h4>Customer Details</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Full Name <span class="required">*</span></label>
+                                <input type="text" id="product-order-name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Mobile <span class="required">*</span></label>
+                                <input type="tel" id="product-order-mobile" maxlength="10" pattern="[0-9]{10}" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Address <span class="required">*</span></label>
+                            <textarea id="product-order-address" rows="2" placeholder="Full delivery address" required></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>City <span class="required">*</span></label>
+                                <input type="text" id="product-order-city" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Pincode <span class="required">*</span></label>
+                                <input type="text" id="product-order-pincode" maxlength="6" pattern="[0-9]{6}" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Gift Note (Optional)</label>
+                            <textarea id="product-order-note" rows="2" placeholder="Special message for gift recipient..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Right: Product Options & Price -->
+                    <div class="booking-options">
+                        <h4>Product Details</h4>
+
+                        <!-- Product Image Preview -->
+                        <div class="product-order-preview" id="product-order-preview">
+                            <!-- Filled dynamically -->
+                        </div>
+
+                        <!-- Quantity Selector -->
+                        <div class="form-group">
+                            <label>Quantity <span class="required">*</span></label>
+                            <div class="quantity-selector">
+                                <button type="button" class="qty-btn" id="qty-decrease" aria-label="Decrease quantity">−</button>
+                                <input type="number" id="product-order-quantity" min="1" max="50" value="1" readonly>
+                                <button type="button" class="qty-btn" id="qty-increase" aria-label="Increase quantity">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Price Breakdown -->
+                        <div class="price-breakdown" id="product-price-breakdown">
+                            <div class="price-row">
+                                <span>Unit Price (MRP ₹<span id="product-mrp-display">299</span>)</span>
+                                <span id="product-unit-price">₹149</span>
+                            </div>
+                            <div class="price-row highlight">
+                                <span>Total (× <span id="product-qty-display">1</span>)</span>
+                                <span id="product-total-price">₹149</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block btn-lg">Order Product</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Booking Success / WhatsApp Handoff Modal -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content success-content">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="success-icon"><i class="fa-solid fa-check"></i></div>
+            <h3>Booking Confirmed!</h3>
+            <p id="success-message">Your booking has been saved. Order ID: <strong id="success-order-id"></strong></p>
+            <div class="success-actions">
+                <button class="btn btn-primary btn-lg" id="whatsapp-handoff-btn">
+                    <i class="fa-brands fa-whatsapp"></i> Send Details on WhatsApp
+                </button>
+                <button class="btn btn-outline" id="view-orders-btn">View My Orders</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Orders Modal -->
+    <div id="orders-modal" class="modal">
+        <div class="modal-content orders-content">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <h2 class="section-title">My Orders</h2>
+            <div id="orders-list" class="orders-list">
+                <!-- Orders injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Modal -->
+    <div id="chat-modal" class="modal">
+        <div class="modal-content chat-content">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <h2 class="section-title">Studio Chat</h2>
+            <div class="chat-header">
+                <p>Chat with our studio team about your booking or custom requests.</p>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <!-- Messages injected by JS -->
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Type your message...">
+                <button class="btn btn-primary" id="chat-send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel Modal -->
+    <div id="admin-modal" class="modal">
+        <div class="modal-content admin-content full-width">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <h2 class="section-title">Studio Admin Panel</h2>
+
+            <div class="admin-tabs">
+                <button class="admin-tab active" data-admin-tab="pricing">Pricing Atelier</button>
+                <button class="admin-tab" data-admin-tab="holidays">Holiday &amp; Time Blocks</button>
+                <button class="admin-tab" data-admin-tab="bookings">Active Bookings</button>
+                <button class="admin-tab" data-admin-tab="chat">Studio Chat Center</button>
+                <button class="admin-tab" data-admin-tab="notifications">Notification Dispatcher</button>
+            </div>
+
+            <!-- Tab 1: Pricing Atelier -->
+            <div id="admin-pricing-tab" class="admin-tab-pane">
+                <div class="admin-section">
+                    <h3>Service Pricing &amp; Photos</h3>
+                    <div class="pricing-table-container" id="pricing-table">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+                <div class="admin-section" style="margin-top: 32px;">
+                    <h3>Product Pricing &amp; Photos</h3>
+                    <div class="pricing-table-container" id="product-pricing-table">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Holiday & Time Block Manager -->
+            <div id="admin-holidays-tab" class="admin-tab-pane hidden">
+                <div class="admin-section">
+                    <h3>Block Dates &amp; Time Slots</h3>
+                    <div class="form-row" style="margin-bottom: 20px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>Block Full Day</label>
+                            <input type="date" id="holiday-date" min="">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-primary btn-block" id="add-full-day-block">Block Full Day</button>
+                        </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom: 20px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>Date</label>
+                            <input type="date" id="timeblock-date" min="">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>Start Time</label>
+                            <input type="time" id="timeblock-start">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>End Time</label>
+                            <input type="time" id="timeblock-end">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-primary btn-block" id="add-time-block">Add Time Block</button>
+                        </div>
+                    </div>
+                    <h4>Active Blocks</h4>
+                    <div id="blocks-list" class="blocks-list">
+                        <!-- Blocks listed by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Active Bookings -->
+            <div id="admin-bookings-tab" class="admin-tab-pane hidden">
+                <div class="admin-section">
+                    <h3>All Customer Bookings &amp; Orders</h3>
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Type</th>
+                                    <th>Service / Product</th>
+                                    <th>Size / Variant</th>
+                                    <th>Date/Time</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-bookings-body">
+                                <!-- Bookings injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Studio Chat Center -->
+            <div id="admin-chat-tab" class="admin-tab-pane hidden">
+                <div class="admin-section">
+                    <h3>Customer Conversations</h3>
+                    <div id="admin-chat-list" class="admin-chat-list">
+                        <!-- Chat list injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 5: Notification Dispatcher -->
+            <div id="admin-notifications-tab" class="admin-tab-pane hidden">
+                <div class="admin-section">
+                    <h3>Send Notifications</h3>
+                    <div class="form-group">
+                        <label>Notification Type</label>
+                        <select id="notification-type">
+                            <option value="broadcast">Broadcast to All Customers</option>
+                            <option value="targeted">Target Specific Customer</option>
+                        </select>
+                    </div>
+                    <div id="targeted-customer-group" class="hidden">
+                        <div class="form-group">
+                            <label>Customer Mobile</label>
+                            <input type="tel" id="notification-mobile" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit mobile number">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Title</label>
+                        <input type="text" id="notification-title" placeholder="Notification title">
+                    </div>
+                    <div class="form-group">
+                        <label>Message</label>
+                        <textarea id="notification-message" rows="3" placeholder="Your message here..."></textarea>
+                    </div>
+                    <button class="btn btn-primary" id="send-notification-btn">Send Notification</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Upload Modal (for Admin Pricing Tab) -->
+    <div id="image-upload-modal" class="modal">
+        <div class="modal-content image-upload-content">
+            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <h3>Change Artwork Photo</h3>
+            <p class="form-hint">Upload a new photo from your gallery. Image will be compressed and stored in localStorage.</p>
+            <div class="image-upload-preview" id="image-upload-preview">
+                <!-- Preview shown here -->
+            </div>
+            <input type="file" id="image-upload-input" accept="image/*" style="display:none;">
+            <button class="btn btn-outline btn-block" id="image-upload-trigger">Choose Photo from Gallery</button>
+            <button class="btn btn-primary btn-block" id="image-upload-save" style="margin-top:12px;">Save Photo</button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <span id="toast-msg">Notification</span>
+    </div>
+
+    <!-- Floating WhatsApp Button -->
+    <a href="https://wa.me/919307952219" class="whatsapp-float" target="_blank" aria-label="Chat on WhatsApp">
+        <i class="fa-brands fa-whatsapp"></i>
+        <span>Chat with Studio</span>
+    </a>
+
+    <div class="overlay" id="overlay"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

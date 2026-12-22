@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+  <defs>
+    <linearGradient id="rangoliBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0d0d0d"/>
+      <stop offset="100%" style="stop-color:#1a1f2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#rangoliBg)"/>
+  <circle cx="200" cy="250" r="100" fill="none" stroke="#f4d98f" stroke-width="2" opacity="0.8"/>
+  <circle cx="200" cy="250" r="80" fill="none" stroke="#d4a853" stroke-width="2" opacity="0.6"/>
+  <circle cx="200" cy="250" r="60" fill="none" stroke="#f4d98f" stroke-width="1.5" opacity="0.5"/>
+  <g fill="#f4d98f" opacity="0.7">
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(0 200 250)"/>
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(45 200 250)"/>
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(90 200 250)"/>
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(135 200 250)"/>
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(180 200 250)"/>
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(225 200 250)"/>
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(270 200 250)"/>
+    <ellipse cx="200" cy="170" rx="15" ry="40" transform="rotate(315 200 250)"/>
+  </g>
+  <circle cx="200" cy="250" r="25" fill="#d4a853" opacity="0.8"/>
+  <text x="200" y="460" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#f4d98f" opacity="0.6">Rangoli Art</text>
+</svg>

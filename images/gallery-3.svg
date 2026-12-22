@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs><linearGradient id="g3" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#1a1f2e"/><stop offset="100%" style="stop-color:#0d0d0d"/></linearGradient></defs>
+  <rect width="400" height="400" fill="url(#g3)"/>
+  <path d="M150 80 Q130 100 120 150 Q110 200 115 250 Q120 300 130 330 Q140 360 150 370 Q170 380 190 370 Q210 360 230 350 Q250 340 260 310 Q270 280 265 250 Q260 200 270 150 Q280 100 260 80 Q240 60 200 70 Q160 60 150 80" fill="none" stroke="#f4d98f" stroke-width="3"/>
+  <circle cx="200" cy="220" r="50" fill="none" stroke="#d4a853" stroke-width="2" opacity="0.7"/>
+  <text x="200" y="370" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#f4d98f" opacity="0.6">Bridal Mehandi</text>
+</svg>
