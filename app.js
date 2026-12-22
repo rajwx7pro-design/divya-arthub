@@ -616,11 +616,9 @@ function openBooking(serviceId) {
         sizeSelect.innerHTML = '<option value="A4">A4 Size (210×297mm) - ₹1,999</option><option value="A3">A3 Size (297×420mm) - ₹2,499</option>';
         document.getElementById('size-variant-group').classList.remove('hidden');
         document.getElementById('event-datetime-group').classList.add('hidden');
-        document.getElementById('reference-group').classList.remove('hidden');
     } else {
         // Mehandi/Rangoli - no size/variant selector
         document.getElementById('size-variant-group').classList.add('hidden');
-        document.getElementById('reference-group').classList.add('hidden');
         document.getElementById('event-datetime-group').classList.remove('hidden');
     }
 
@@ -762,8 +760,6 @@ function handleBookingSubmit(e) {
 
     const eventDate = activeService.category === 'event' ? document.getElementById('booking-event-date').value : '';
     const startTime = activeService.category === 'event' ? document.getElementById('booking-start-time').value : '';
-    const referencePhoto = document.getElementById('booking-reference-photo')?.files[0] ? 'uploaded' : '';
-    const note = document.getElementById('booking-note')?.value || '';
 
     const studioPrice = parseInt(document.getElementById('price-studio').textContent.replace(/[₹,]/g, ''));
     const token = parseInt(document.getElementById('price-token').textContent.replace(/[₹,]/g, ''));
@@ -787,8 +783,6 @@ function handleBookingSubmit(e) {
         studioPrice,
         token,
         balance,
-        referencePhoto,
-        note,
         status: 'Active',
         timestamp: new Date().toLocaleString()
     };
@@ -965,11 +959,9 @@ function whatsappHandoff() {
     if (order.sizeVariant) text += `Variant: ${order.sizeVariant}\n`;
     if (order.eventDate) text += `Event: ${order.eventDate} at ${order.startTime} for ${order.duration}hrs\n`;
     if (order.quantity > 1) text += `Quantity: ${order.quantity}\n`;
-    if (order.referencePhoto) text += `Reference Photo: Provided\n`;
-    if (order.note) text += `Note: ${order.note}\n`;
     text += `Total: ₹${order.studioPrice}`;
     if (order.token > 0) text += ` | Token: ₹${order.token} | Balance: ₹${order.balance}`;
-    text += `\n\nPlease confirm my ${order.type === 'product' ? 'delivery' : 'slot'} and I'll share reference photos!`;
+    text += `\n\nPlease confirm my ${order.type === 'product' ? 'delivery' : 'slot'}`;
 
     window.open(`https://wa.me/919307952219?text=${encodeURIComponent(text)}`, '_blank');
 }
