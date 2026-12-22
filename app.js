@@ -2,6 +2,52 @@
    ARTIST DIVYA STUDIO - APPLICATION CORE
    ======================================== */
 
+// --- FIREBASE CONFIG ---
+// Replace with your actual Firebase config for real SMS OTP
+const FIREBASE_CONFIG = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+
+// Initialize Firebase
+let firebaseApp = null;
+let firebaseAuth = null;
+let recaptchaVerifier = null;
+let confirmationResult = null;
+
+function initFirebase() {
+    try {
+        if (typeof firebase !== 'undefined' && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
+            firebaseApp = firebase.initializeApp(FIREBASE_CONFIG);
+            firebaseAuth = firebaseApp.auth();
+            // Initialize reCAPTCHA verifier
+            recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+                'size': 'invisible',
+                'callback': (response) => {
+                    console.log('reCAPTCHA solved');
+                },
+                'expired-callback': () => {
+                    console.log('reCAPTCHA expired');
+                }
+            });
+            console.log('Firebase initialized successfully');
+            return true;
+        } else {
+            console.log('Firebase not configured - using demo mode');
+            return false;
+        }
+    } catch (e) {
+        console.warn('Firebase init failed:', e);
+        return false;
+    }
+}
+
+let firebaseEnabled = false;
+
 // --- STATE MANAGEMENT ---
 const state = {
     // Services (Custom Art & Event Bookings) - 4 services only
@@ -12,11 +58,12 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "images/service/pencil-sketch.svg",
+            image: "images/pencil-sketch.svg",
             fallbackImage: "images/pencil-sketch.svg",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
-            a4token: 599, a3token: 799
+            a4token: 799, a3token: 999,
+            area: "all-india"
         },
         {
             id: 's2',
@@ -24,11 +71,12 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "images/service/blood-sketch.svg",
+            image: "images/blood-sketch.svg",
             fallbackImage: "images/blood-sketch.svg",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
-            a4token: 599, a3token: 799
+            a4token: 799, a3token: 999,
+            area: "all-india"
         },
         {
             id: 's3',
@@ -36,11 +84,11 @@ const state = {
             category: "event",
             basePrice: 2999,
             mrp: 4499,
-            token: 999,
+            token: 1199,
             delivery: "On-Site",
-            image: "images/service/mehandi-design.svg",
+            image: "images/mehandi-design.svg",
             fallbackImage: "images/mehandi-design.svg",
-            variants: ["Bridal Design", "Arabic Design", "Festival Design"]
+            area: "parbhani-only"
         },
         {
             id: 's4',
@@ -48,11 +96,11 @@ const state = {
             category: "event",
             basePrice: 2999,
             mrp: 4499,
-            token: 999,
+            token: 1199,
             delivery: "On-Site",
-            image: "images/service/rangoli-art.svg",
+            image: "images/rangoli-art.svg",
             fallbackImage: "images/rangoli-art.svg",
-            variants: ["Home Celebration", "Wedding Event", "Festival Event"]
+            area: "parbhani-only"
         }
     ],
 
@@ -118,8 +166,86 @@ const state = {
     adminImages: JSON.parse(localStorage.getItem('dah_admin_images')) || {}
 };
 
+// --- PARBHANI PINCODE VALIDATION ---
+const PARBHANI_PINCODES = [
+    '431401', '431402',
+    ...Array.from({length: 42}, (_, i) => String(431501 + i).padStart(6, '0')) // 431501-431542
+];
+
+function isParbhaniPincode(pincode) {
+    return PARBHANI_PINCODES.includes(pincode);
+}
+
+function isParbhaniCity(city) {
+    return city.toLowerCase().includes('parbhani');
+}
+
+function isMaharashtraPincode(pincode) {
+    const pin = parseInt(pincode);
+    return pin >= 400001 && pin <= 445402;
+}
+
+function isMaharashtraState(state) {
+    return state.toLowerCase().includes('maharashtra');
+}
+
+function isMetroOrNeighboringState(state) {
+    const metroStates = ['gujarat', 'karnataka', 'telangana', 'madhya pradesh', 'goa', 'delhi', 'haryana', 'rajasthan', 'chhattisgarh'];
+    return metroStates.some(s => state.toLowerCase().includes(s));
+}
+
+// --- DELIVERY CHARGE CALCULATION ---
+function calculateDeliveryCharge(addressData) {
+    const { pincode, city, state } = addressData;
+
+    // Parbhani Local
+    if (isParbhaniPincode(pincode) || isParbhaniCity(city)) {
+        return { charge: 49, zone: 'Parbhani Local', badge: 'badge-parbhani-only' };
+    }
+
+    // Rest of Maharashtra
+    if (isMaharashtraPincode(pincode) || isMaharashtraState(state)) {
+        return { charge: 99, zone: 'Maharashtra', badge: 'badge-all-india' };
+    }
+
+    // Metro & Neighboring States
+    if (isMetroOrNeighboringState(state)) {
+        return { charge: 99, zone: 'Metro / Neighboring State', badge: 'badge-all-india' };
+    }
+
+    // Rest of India
+    return { charge: 149, zone: 'All India', badge: 'badge-all-india' };
+}
+
+// --- PRICE ROUNDING HELPER (to .49 or .99) ---
+function roundTo49or99(amount) {
+    const rounded = Math.round(amount);
+    const lastDigit = rounded % 10;
+
+    if (lastDigit <= 2) {
+        return rounded - lastDigit - 1; // e.g., 799.6 -> 799
+    } else if (lastDigit <= 7) {
+        return rounded - lastDigit + 4; // e.g., 1199.6 -> 1199
+    } else {
+        return rounded - lastDigit + 9; // e.g., 199 -> 199
+    }
+}
+
+// Calculate 40% token rounded to .49/.99
+function calculateToken(price) {
+    return roundTo49or99(price * 0.4);
+}
+
+// Calculate custom sketch price
+function calculateCustomSketchPrice(height, width, rate) {
+    const sqIn = height * width;
+    const rawPrice = sqIn * rate;
+    return roundTo49or99(rawPrice);
+}
+
 // --- INITIALIZATION ---
 function initApp() {
+    initFirebase();
     initUI();
     renderServices();
     renderProducts();
@@ -150,6 +276,10 @@ function initUI() {
     document.querySelectorAll('.modal-close').forEach(btn => btn.addEventListener('click', closeModals));
     document.getElementById('overlay').addEventListener('click', closeModals);
 
+    // Modal back buttons
+    document.getElementById('booking-back-btn').addEventListener('click', handleBookingBack);
+    document.getElementById('product-order-back-btn').addEventListener('click', handleProductOrderBack);
+
     // Admin Panel
     document.getElementById('footer-admin-link').addEventListener('click', (e) => { e.preventDefault(); openAdminPanel(); });
     document.getElementById('admin-panel-btn').addEventListener('click', openAdminPanel);
@@ -158,15 +288,22 @@ function initUI() {
     // Service Booking Form
     document.getElementById('booking-form').addEventListener('submit', handleBookingSubmit);
     document.getElementById('booking-size-variant').addEventListener('change', updateBookingPrice);
-    document.getElementById('custom-height').addEventListener('input', updateBookingPrice);
-    document.getElementById('custom-width').addEventListener('input', updateBookingPrice);
     document.getElementById('booking-event-date').addEventListener('change', updateTimeSlots);
+
+    // Address validation for Mehandi/Rangoli
+    document.getElementById('booking-pincode').addEventListener('input', validateParbhaniAddress);
+    document.getElementById('booking-city').addEventListener('input', validateParbhaniAddress);
 
     // Product Order Form
     document.getElementById('product-order-form').addEventListener('submit', handleProductOrderSubmit);
     document.getElementById('qty-decrease').addEventListener('click', () => adjustProductQuantity(-1));
     document.getElementById('qty-increase').addEventListener('click', () => adjustProductQuantity(1));
     document.getElementById('product-order-quantity').addEventListener('input', updateProductPrice);
+
+    // Delivery estimator live updates
+    document.getElementById('product-order-pincode').addEventListener('input', updateDeliveryEstimate);
+    document.getElementById('product-order-city').addEventListener('input', updateDeliveryEstimate);
+    document.getElementById('product-order-address').addEventListener('input', updateDeliveryEstimate);
 
     // WhatsApp Handoff
     document.getElementById('whatsapp-handoff-btn').addEventListener('click', whatsappHandoff);
@@ -201,6 +338,9 @@ function initUI() {
 
     // OTP Input Auto-focus
     setupOtpInputs('otp-inputs');
+
+    // Browser back button handling for modals
+    window.addEventListener('popstate', handlePopState);
 }
 
 // --- NAVBAR & AUTH ---
@@ -228,36 +368,121 @@ function updateNavbarUI() {
     }
 }
 
-function handleSendOtp() {
+// --- FIREBASE SMS OTP ---
+async function handleSendOtp() {
     const mobile = document.getElementById('auth-mobile').value;
-    if (mobile.length !== 10) return showToast("Enter 10-digit mobile number");
+    const name = document.getElementById('auth-name').value;
 
-    document.getElementById('demo-otp-banner').classList.remove('hidden');
-    document.getElementById('demo-otp-code').textContent = "123456";
+    if (mobile.length !== 10 || !/^[6-9]\d{9}$/.test(mobile)) {
+        return showToast("Enter valid 10-digit Indian mobile number");
+    }
+    if (!name.trim()) {
+        return showToast("Enter your name");
+    }
+
+    const phoneNumber = '+91' + mobile;
     document.getElementById('otp-mobile-display').textContent = mobile;
 
-    showAuthStep(2);
-    startOtpTimer();
+    if (firebaseEnabled && firebaseAuth) {
+        try {
+            // Show loading state
+            const sendBtn = document.getElementById('send-otp-btn');
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+
+            confirmationResult = await firebaseAuth.signInWithPhoneNumber(phoneNumber, recaptchaVerifier);
+
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send OTP';
+
+            showAuthStep(2);
+            startOtpTimer();
+            showToast('OTP sent via SMS');
+        } catch (error) {
+            console.error('Firebase SMS error:', error);
+            const sendBtn = document.getElementById('send-otp-btn');
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send OTP';
+
+            // Fallback to demo mode
+            document.getElementById('demo-otp-banner').classList.remove('hidden');
+            document.getElementById('demo-otp-code').textContent = "123456";
+            showAuthStep(2);
+            startOtpTimer();
+            showToast('Firebase error - using demo OTP: 123456');
+        }
+    } else {
+        // Demo mode
+        document.getElementById('demo-otp-banner').classList.remove('hidden');
+        document.getElementById('demo-otp-code').textContent = "123456";
+        showAuthStep(2);
+        startOtpTimer();
+        showToast('Demo mode - OTP is 123456');
+    }
 }
 
-function handleVerifyOtp() {
+async function handleVerifyOtp() {
     const mobile = document.getElementById('auth-mobile').value;
     const name = document.getElementById('auth-name').value;
     const otp = Array.from(document.getElementById('otp-inputs').querySelectorAll('input')).map(i => i.value).join('');
 
-    if (otp === "123456") {
-        const newUser = { name, mobile };
-        state.user = newUser;
-        localStorage.setItem('dah_user', JSON.stringify(newUser));
-        updateNavbarUI();
-        closeModals();
-        showToast("Signed In Successfully!");
+    if (otp.length !== 6) {
+        return showToast("Enter 6-digit OTP");
+    }
+
+    if (firebaseEnabled && confirmationResult) {
+        try {
+            const verifyBtn = document.getElementById('verify-otp-btn');
+            verifyBtn.disabled = true;
+            verifyBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...';
+
+            const result = await confirmationResult.confirm(otp);
+            const firebaseUser = result.user;
+
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'Verify & Sign In';
+
+            const newUser = {
+                name,
+                mobile,
+                uid: firebaseUser.uid,
+                isAdmin: state.adminMobile.includes(mobile)
+            };
+            state.user = newUser;
+            localStorage.setItem('dah_user', JSON.stringify(newUser));
+            updateNavbarUI();
+            closeModals();
+            showToast("Signed In Successfully!");
+        } catch (error) {
+            console.error('OTP verification error:', error);
+            const verifyBtn = document.getElementById('verify-otp-btn');
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'Verify & Sign In';
+            showToast('Invalid OTP. Please try again.');
+        }
     } else {
-        showToast("Invalid OTP. Try 123456");
+        // Demo mode verification
+        if (otp === "123456") {
+            const newUser = {
+                name,
+                mobile,
+                isAdmin: state.adminMobile.includes(mobile)
+            };
+            state.user = newUser;
+            localStorage.setItem('dah_user', JSON.stringify(newUser));
+            updateNavbarUI();
+            closeModals();
+            showToast("Signed In Successfully! (Demo Mode)");
+        } else {
+            showToast("Invalid OTP. Try 123456");
+        }
     }
 }
 
 function handleLogout() {
+    if (firebaseEnabled && firebaseAuth) {
+        firebaseAuth.signOut().catch(console.error);
+    }
     state.user = null;
     localStorage.removeItem('dah_user');
     updateNavbarUI();
@@ -307,6 +532,9 @@ function renderServices() {
     const grid = document.getElementById('services-grid');
     grid.innerHTML = state.services.map(s => {
         let pricingHtml = '';
+        let badgeClass = s.area === 'parbhani-only' ? 'badge-parbhani-only' : 'badge-all-india';
+        let badgeText = s.area === 'parbhani-only' ? 'Parbhani Only' : 'All Over India Delivery';
+
         if (s.category === 'sketch') {
             pricingHtml = `
                 <div class="price-row"><span class="price-mrp">A4: MRP ₹${s.a4mrp.toLocaleString()} | A3: MRP ₹${s.a3mrp.toLocaleString()}</span></div>
@@ -325,7 +553,7 @@ function renderServices() {
         <div class="service-card">
             <div class="service-img">
                 <img src="${imgSrc}" alt="${s.name}" onerror="this.onerror=null; this.src='${s.fallbackImage}';">
-                <span class="service-badge">${s.delivery}</span>
+                <span class="service-badge ${badgeClass}">${badgeText}</span>
             </div>
             <div class="service-info">
                 <h3>${s.name}</h3>
@@ -347,7 +575,7 @@ function renderProducts() {
         <div class="product-card" data-product-id="${p.id}">
             <div class="product-img">
                 <img src="${imgSrc}" alt="${p.name}" onerror="this.onerror=null; this.src='images/handmade-jewellery.svg';">
-                <span class="product-badge">${p.delivery}</span>
+                <span class="product-badge badge-all-india">All Over India Delivery</span>
             </div>
             <div class="product-info">
                 <h3>${p.name}</h3>
@@ -367,12 +595,14 @@ function renderProducts() {
 
 // --- SERVICE BOOKING LOGIC ---
 let activeService = null;
+let bookingStep = 1;
 
 function openBooking(serviceId) {
     if (!state.user) return openModal('auth-modal');
 
     activeService = state.services.find(s => s.id === serviceId);
     document.getElementById('booking-title').textContent = `Book ${activeService.name}`;
+    bookingStep = 1;
 
     // Auto-fill user details
     document.getElementById('booking-name').value = state.user.name || '';
@@ -380,15 +610,19 @@ function openBooking(serviceId) {
 
     // UI setup
     const sizeSelect = document.getElementById('booking-size-variant');
-    if (activeService.variants) {
-        sizeSelect.innerHTML = activeService.variants.map(v => `<option value="${v}">${v}</option>`).join('');
-    } else {
-        sizeSelect.innerHTML = '<option value="A4">A4 Size (210×297mm)</option><option value="A3">A3 Size (297×420mm)</option><option value="custom">Custom Size</option>';
-    }
 
-    document.getElementById('custom-size-group').classList.toggle('hidden', activeService.category !== 'sketch');
-    document.getElementById('size-variant-group').classList.toggle('hidden', activeService.category === 'sketch');
-    document.getElementById('event-datetime-group').classList.toggle('hidden', activeService.category !== 'event');
+    if (activeService.category === 'sketch') {
+        // Only A4 and A3 - no custom size
+        sizeSelect.innerHTML = '<option value="A4">A4 Size (210×297mm) - ₹1,999</option><option value="A3">A3 Size (297×420mm) - ₹2,499</option>';
+        document.getElementById('size-variant-group').classList.remove('hidden');
+        document.getElementById('event-datetime-group').classList.add('hidden');
+        document.getElementById('reference-group').classList.remove('hidden');
+    } else {
+        // Mehandi/Rangoli - no size/variant selector
+        document.getElementById('size-variant-group').classList.add('hidden');
+        document.getElementById('reference-group').classList.add('hidden');
+        document.getElementById('event-datetime-group').classList.remove('hidden');
+    }
 
     // Set min date to tomorrow
     const tomorrow = new Date();
@@ -396,9 +630,55 @@ function openBooking(serviceId) {
     document.getElementById('booking-event-date').min = tomorrow.toISOString().split('T')[0];
     document.getElementById('booking-event-date').value = tomorrow.toISOString().split('T')[0];
 
+    // Clear validation message
+    document.getElementById('parbhani-validation-msg').classList.add('hidden');
+
+    // Clear form
+    document.getElementById('booking-form').reset();
+    document.getElementById('booking-name').value = state.user.name || '';
+    document.getElementById('booking-mobile').value = state.user.mobile || '';
+
     updateTimeSlots();
     updateBookingPrice();
+
+    // Push state for browser back button
+    history.pushState({ modal: 'booking', step: 1 }, '', '#booking');
     openModal('booking-modal');
+    lockBodyScroll(true);
+}
+
+function handleBookingBack() {
+    if (bookingStep > 1) {
+        bookingStep--;
+        // Navigate back within modal
+    } else {
+        closeModals();
+    }
+}
+
+function validateParbhaniAddress() {
+    if (!activeService || activeService.area !== 'parbhani-only') {
+        document.getElementById('parbhani-validation-msg').classList.add('hidden');
+        return true;
+    }
+
+    const pincode = document.getElementById('booking-pincode').value;
+    const city = document.getElementById('booking-city').value;
+
+    const isValid = isParbhaniPincode(pincode) || isParbhaniCity(city);
+    const msgEl = document.getElementById('parbhani-validation-msg');
+
+    if (pincode.length === 6 || city.length > 2) {
+        msgEl.classList.toggle('hidden', isValid);
+    } else {
+        msgEl.classList.add('hidden');
+    }
+
+    // Disable/enable submit button
+    const submitBtn = document.querySelector('#booking-form button[type="submit"]');
+    submitBtn.disabled = !isValid;
+
+    return isValid;
 }
 
 function updateBookingPrice() {
@@ -408,22 +688,13 @@ function updateBookingPrice() {
 
     if (activeService.category === 'sketch') {
         const sizeVariant = document.getElementById('booking-size-variant').value;
-        if (sizeVariant === 'custom') {
-            const h = parseFloat(document.getElementById('custom-height').value) || 0;
-            const w = parseFloat(document.getElementById('custom-width').value) || 0;
-            const sqIn = h * w;
-            // Price = sqIn * ₹18, rounded to nearest .99
-            const rawPrice = sqIn * activeService.baseRate;
-            studio = Math.round(rawPrice / 100) * 100 - 1; // Round to .99
-            if (studio < 0) studio = Math.ceil(rawPrice); // fallback for very small sizes
-            mrp = Math.round(studio * 1.5);
-            token = Math.round(studio * 0.33);
-        } else if (sizeVariant === 'A4') {
+        if (sizeVariant === 'A4') {
             studio = activeService.a4price; mrp = activeService.a4mrp; token = activeService.a4token;
         } else if (sizeVariant === 'A3') {
             studio = activeService.a3price; mrp = activeService.a3mrp; token = activeService.a3token;
         }
     } else {
+        // Mehandi/Rangoli - fixed price
         studio = activeService.basePrice;
         mrp = activeService.mrp;
         token = activeService.token;
@@ -455,11 +726,14 @@ function updateTimeSlots() {
         }
     });
 
+    // Time slots: 7:00 AM to 9:00 PM (21:00)
     for (let h = 7; h <= 21; h++) {
         if (!blockedHours.has(h)) {
             const opt = document.createElement('option');
             opt.value = `${h}:00`;
-            opt.textContent = `${h}:00 ${h < 12 ? 'AM' : h === 12 ? 'PM' : (h-12) + ' PM'}`;
+            const displayHour = h === 12 ? 12 : h > 12 ? h - 12 : h;
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            opt.textContent = `${displayHour}:00 ${ampm}`;
             select.appendChild(opt);
         }
     }
@@ -471,19 +745,29 @@ function updateTimeSlots() {
 
 function handleBookingSubmit(e) {
     e.preventDefault();
+
+    // Validate Parbhani address for Mehandi/Rangoli
+    if (activeService.area === 'parbhani-only') {
+        if (!validateParbhaniAddress()) {
+            showToast("Please enter a valid Parbhani address");
+            return;
+        }
+    }
+
     const orderId = `DAH-${Date.now().toString().slice(-6)}`;
 
     const sizeVariant = activeService.category === 'sketch'
         ? document.getElementById('booking-size-variant').value
-        : (activeService.variants ? document.getElementById('booking-size-variant').value : '');
-
-    const customSize = activeService.category === 'sketch' && sizeVariant === 'custom'
-        ? `${document.getElementById('custom-height').value}" × ${document.getElementById('custom-width').value}"`
         : '';
 
     const eventDate = activeService.category === 'event' ? document.getElementById('booking-event-date').value : '';
     const startTime = activeService.category === 'event' ? document.getElementById('booking-start-time').value : '';
-    const duration = activeService.category === 'event' ? document.getElementById('booking-duration').value : '';
+    const referencePhoto = document.getElementById('booking-reference-photo')?.files[0] ? 'uploaded' : '';
+    const note = document.getElementById('booking-note')?.value || '';
+
+    const studioPrice = parseInt(document.getElementById('price-studio').textContent.replace(/[₹,]/g, ''));
+    const token = parseInt(document.getElementById('price-token').textContent.replace(/[₹,]/g, ''));
+    const balance = parseInt(document.getElementById('price-balance').textContent.replace(/[₹,]/g, ''));
 
     const order = {
         orderId,
@@ -495,14 +779,16 @@ function handleBookingSubmit(e) {
         pincode: document.getElementById('booking-pincode').value,
         product: activeService.name,
         sizeVariant,
-        customSize,
+        customSize: '',
         eventDate,
         startTime,
-        duration,
+        duration: activeService.category === 'event' ? '3' : '',
         quantity: 1,
-        studioPrice: parseInt(document.getElementById('price-studio').textContent.replace(/[₹,]/g, '')),
-        token: parseInt(document.getElementById('price-token').textContent.replace(/[₹,]/g, '')),
-        balance: parseInt(document.getElementById('price-balance').textContent.replace(/[₹,]/g, '')),
+        studioPrice,
+        token,
+        balance,
+        referencePhoto,
+        note,
         status: 'Active',
         timestamp: new Date().toLocaleString()
     };
@@ -520,12 +806,14 @@ function handleBookingSubmit(e) {
 
 // --- PRODUCT ORDER LOGIC ---
 let activeProduct = null;
+let productOrderStep = 1;
 
 function openProductOrder(productId) {
     if (!state.user) return openModal('auth-modal');
 
     activeProduct = state.products.find(p => p.id === productId);
     document.getElementById('product-order-title').textContent = `Order ${activeProduct.name}`;
+    productOrderStep = 1;
 
     // Auto-fill user details
     document.getElementById('product-order-name').value = state.user.name || '';
@@ -538,8 +826,25 @@ function openProductOrder(productId) {
     // Reset quantity
     document.getElementById('product-order-quantity').value = 1;
     updateProductPrice();
+    updateDeliveryEstimate();
 
+    // Clear form but keep name/mobile
+    document.getElementById('product-order-form').reset();
+    document.getElementById('product-order-name').value = state.user.name || '';
+    document.getElementById('product-order-mobile').value = state.user.mobile || '';
+    document.getElementById('product-order-quantity').value = 1;
+
+    history.pushState({ modal: 'product-order', step: 1 }, '', '#product-order');
     openModal('product-order-modal');
+    lockBodyScroll(true);
+}
+
+function handleProductOrderBack() {
+    if (productOrderStep > 1) {
+        productOrderStep--;
+    } else {
+        closeModals();
+    }
 }
 
 function adjustProductQuantity(delta) {
@@ -554,21 +859,60 @@ function adjustProductQuantity(delta) {
 function updateProductPrice() {
     if (!activeProduct) return;
     const qty = parseInt(document.getElementById('product-order-quantity').value) || 1;
-    const total = activeProduct.price * qty;
+    const subtotal = activeProduct.price * qty;
+
+    const deliveryCharge = parseInt(document.getElementById('product-delivery-charge').textContent.replace(/[₹,]/g, '')) || 99;
+    const totalPayable = subtotal + deliveryCharge;
 
     document.getElementById('product-mrp-display').textContent = activeProduct.mrp;
     document.getElementById('product-unit-price').textContent = `₹${activeProduct.price}`;
     document.getElementById('product-qty-display').textContent = qty;
-    document.getElementById('product-total-price').textContent = `₹${total}`;
+    document.getElementById('product-subtotal').textContent = `₹${subtotal}`;
+    document.getElementById('product-total-payable').textContent = `₹${totalPayable}`;
+}
+
+function updateDeliveryEstimate() {
+    if (!activeProduct) return;
+
+    const addressData = {
+        pincode: document.getElementById('product-order-pincode').value,
+        city: document.getElementById('product-order-city').value,
+        state: document.getElementById('product-order-address').value // using address field for state detection
+    };
+
+    const delivery = calculateDeliveryCharge(addressData);
+
+    document.getElementById('delivery-charge-display').textContent = `₹${delivery.charge}`;
+    document.getElementById('delivery-zone-display').textContent = delivery.zone;
+    document.getElementById('delivery-zone-display').className = `delivery-zone ${delivery.badge}`;
+    document.getElementById('product-delivery-charge').textContent = `₹${delivery.charge}`;
+    document.getElementById('delivery-hint').textContent =
+        delivery.zone === 'Parbhani Local' ? 'Local delivery within Parbhani' :
+        delivery.zone === 'Maharashtra' ? 'Standard delivery across Maharashtra' :
+        delivery.zone === 'Metro / Neighboring State' ? 'Priority delivery to metro/neighboring states' :
+        'Standard delivery across India';
+
+    updateProductPrice();
 }
 
 function handleProductOrderSubmit(e) {
     e.preventDefault();
     const orderId = `DAH-${Date.now().toString().slice(-6)}`;
     const qty = parseInt(document.getElementById('product-order-quantity').value) || 1;
-    const total = activeProduct.price * qty;
-    const token = Math.round(total * 0.33);
-    const balance = total - token;
+    const subtotal = activeProduct.price * qty;
+    const deliveryCharge = parseInt(document.getElementById('product-delivery-charge').textContent.replace(/[₹,]/g, '')) || 99;
+    const total = subtotal + deliveryCharge;
+
+    // For products: 100% full payment (no token)
+    const token = 0;
+    const balance = total;
+
+    const addressData = {
+        pincode: document.getElementById('product-order-pincode').value,
+        city: document.getElementById('product-order-city').value,
+        state: document.getElementById('product-order-address').value
+    };
+    const delivery = calculateDeliveryCharge(addressData);
 
     const order = {
         orderId,
@@ -578,6 +922,8 @@ function handleProductOrderSubmit(e) {
         address: document.getElementById('product-order-address').value,
         city: document.getElementById('product-order-city').value,
         pincode: document.getElementById('product-order-pincode').value,
+        state: delivery.zone,
+        deliveryCharge: delivery.charge,
         note: document.getElementById('product-order-note').value,
         product: activeProduct.name,
         sizeVariant: '',
@@ -597,7 +943,7 @@ function handleProductOrderSubmit(e) {
     localStorage.setItem('dah_orders', JSON.stringify(state.orders));
 
     // Notify admin
-    addChatMessage('admin', order.mobile, `New product order: ${order.product} x${qty} - ₹${total}`);
+    addChatMessage('admin', order.mobile, `New product order: ${order.product} x${qty} - ₹${total} (Delivery: ₹${delivery.charge})`);
 
     document.getElementById('success-order-id').textContent = orderId;
     closeModals();
@@ -613,13 +959,17 @@ function whatsappHandoff() {
     text += `Name: ${order.customerName}\n`;
     text += `Mobile: ${order.mobile}\n`;
     text += `Address: ${order.address}, ${order.city} - ${order.pincode}\n`;
+    if (order.state) text += `Region: ${order.state}\n`;
+    if (order.deliveryCharge) text += `Delivery Charge: ₹${order.deliveryCharge}\n`;
     if (order.note) text += `Gift Note: ${order.note}\n`;
     if (order.sizeVariant) text += `Variant: ${order.sizeVariant}\n`;
-    if (order.customSize) text += `Custom Size: ${order.customSize}\n`;
     if (order.eventDate) text += `Event: ${order.eventDate} at ${order.startTime} for ${order.duration}hrs\n`;
     if (order.quantity > 1) text += `Quantity: ${order.quantity}\n`;
-    text += `Total: ₹${order.studioPrice} | Token: ₹${order.token} | Balance: ₹${order.balance}\n\n`;
-    text += `Please confirm my ${order.type === 'product' ? 'delivery' : 'slot'} and I'll share reference photos!`;
+    if (order.referencePhoto) text += `Reference Photo: Provided\n`;
+    if (order.note) text += `Note: ${order.note}\n`;
+    text += `Total: ₹${order.studioPrice}`;
+    if (order.token > 0) text += ` | Token: ₹${order.token} | Balance: ₹${order.balance}`;
+    text += `\n\nPlease confirm my ${order.type === 'product' ? 'delivery' : 'slot'} and I'll share reference photos!`;
 
     window.open(`https://wa.me/919307952219?text=${encodeURIComponent(text)}`, '_blank');
 }
@@ -654,6 +1004,8 @@ function openLightbox(imgSrc) {
     document.body.appendChild(modal);
     modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
     modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
+    lockBodyScroll(true);
+    history.pushState({ modal: 'lightbox' }, '', '#lightbox');
 }
 
 // --- REVIEWS ---
@@ -688,8 +1040,8 @@ function openOrdersModal() {
                     <span class="order-status">${o.status}</span>
                 </div>
                 <div class="order-summary">
-                    <p><strong>${o.product}</strong> ${o.sizeVariant ? '• ' + o.sizeVariant : ''} ${o.customSize ? '• ' + o.customSize : ''}</p>
-                    <p>₹${o.studioPrice} (Token: ₹${o.token}, Balance: ₹${o.balance})</p>
+                    <p><strong>${o.product}</strong> ${o.sizeVariant ? '• ' + o.sizeVariant : ''}</p>
+                    <p>₹${o.studioPrice} ${o.token > 0 ? `(Token: ₹${o.token}, Balance: ₹${o.balance})` : `(Full Payment)`} ${o.deliveryCharge ? `+ Delivery: ₹${o.deliveryCharge}` : ''}</p>
                     <p style="font-size:0.8rem; color:var(--muted-gold);">${o.timestamp}</p>
                     ${o.eventDate ? `<p>Event: ${o.eventDate} ${o.startTime || ''} for ${o.duration || ''}hrs</p>` : ''}
                     ${o.note ? `<p style="font-style:italic;">"${o.note}"</p>` : ''}
@@ -698,6 +1050,8 @@ function openOrdersModal() {
         `).join('');
     }
     openModal('orders-modal');
+    lockBodyScroll(true);
+    history.pushState({ modal: 'orders' }, '', '#orders');
 }
 
 // --- CHAT MODAL ---
@@ -705,6 +1059,8 @@ function openChatModal() {
     if (!state.user) return openModal('auth-modal');
     openModal('chat-modal');
     renderChatMessages();
+    lockBodyScroll(true);
+    history.pushState({ modal: 'chat' }, '', '#chat');
 }
 
 function renderChatMessages() {
@@ -747,10 +1103,13 @@ function addChatMessage(from, mobile, text) {
 function openAdminPanel() {
     if (!state.user || !state.adminMobile.includes(state.user.mobile)) return;
     renderAdminPricing();
+    renderAdminProductPricing();
     renderAdminBlocks();
     renderAdminBookings();
     renderAdminChatList();
     openModal('admin-modal');
+    lockBodyScroll(true);
+    history.pushState({ modal: 'admin' }, '', '#admin');
 }
 
 function switchAdminTab(e) {
@@ -759,7 +1118,6 @@ function switchAdminTab(e) {
     document.querySelectorAll('.admin-tab-pane').forEach(p => p.classList.add('hidden'));
     document.getElementById(`admin-${e.target.dataset.adminTab}-tab`).classList.remove('hidden');
 
-    // Refresh data when switching tabs
     const tab = e.target.dataset.adminTab;
     if (tab === 'pricing') {
         renderAdminPricing();
@@ -773,42 +1131,72 @@ function switchAdminTab(e) {
 // Admin Pricing - Services
 function renderAdminPricing() {
     const container = document.getElementById('pricing-table');
-    container.innerHTML = state.services.map(s => {
-        const customImg = state.adminImages[s.name] || s.image;
-        return `
-            <tr data-product="${s.name}">
-                <td><img src="${customImg}" alt="${s.name}" style="width:60px;height:75px;object-fit:cover;border-radius:8px;"></td>
-                <td>${s.name}</td>
-                <td><input type="number" value="${s.a4price}" data-field="a4price" data-product="${s.name}"> / <input type="number" value="${s.a3price}" data-field="a3price" data-product="${s.name}"></td>
-                <td><input type="number" value="${s.a4mrp}" data-field="a4mrp" data-product="${s.name}"> / <input type="number" value="${s.a3mrp}" data-field="a3mrp" data-product="${s.name}"></td>
-                <td><input type="number" value="${s.a4token}" data-field="a4token" data-product="${s.name}"> / <input type="number" value="${s.a3token}" data-field="a3token" data-product="${s.name}"></td>
-                <td><input type="number" value="${s.baseRate}" data-field="rate" data-product="${s.name}"></td>
-                <td><button class="btn btn-sm btn-outline" onclick="triggerImageUpload('${s.name}')">Change Photo</button></td>
-            </tr>
-        `;
-    }).join('');
+    container.innerHTML = `
+        <table class="pricing-table">
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Service</th>
+                    <th>A4 / A3 Price</th>
+                    <th>A4 / A3 MRP</th>
+                    <th>A4 / A3 Token (40%)</th>
+                    <th>Rate/sq.in</th>
+                    <th>Photo</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${state.services.map(s => {
+                    const customImg = state.adminImages[s.name] || s.image;
+                    return `
+                    <tr data-product="${s.name}">
+                        <td><img src="${customImg}" alt="${s.name}" style="width:60px;height:75px;object-fit:cover;border-radius:8px;"></td>
+                        <td>${s.name}</td>
+                        <td><input type="number" value="${s.a4price}" data-field="a4price" data-product="${s.name}"> / <input type="number" value="${s.a3price}" data-field="a3price" data-product="${s.name}"></td>
+                        <td><input type="number" value="${s.a4mrp}" data-field="a4mrp" data-product="${s.name}"> / <input type="number" value="${s.a3mrp}" data-field="a3mrp" data-product="${s.name}"></td>
+                        <td><input type="number" value="${s.a4token}" data-field="a4token" data-product="${s.name}"> / <input type="number" value="${s.a3token}" data-field="a3token" data-product="${s.name}"></td>
+                        <td><input type="number" value="${s.baseRate}" data-field="rate" data-product="${s.name}"></td>
+                        <td><button class="btn btn-sm btn-outline" onclick="triggerImageUpload('${s.name}')" type="button">Change Photo</button></td>
+                    </tr>
+                    `;
+                }).join('')}
+            </tbody>
+        </table>
+    `;
 }
 
 // Admin Pricing - Products
 function renderAdminProductPricing() {
     const container = document.getElementById('product-pricing-table');
-    container.innerHTML = state.products.map(p => {
-        const customImg = state.adminImages[p.name] || p.image;
-        return `
-            <tr data-product="${p.name}">
-                <td><img src="${customImg}" alt="${p.name}" style="width:60px;height:75px;object-fit:cover;border-radius:8px;"></td>
-                <td>${p.name}</td>
-                <td><input type="number" value="${p.price}" data-field="price" data-product="${p.name}"></td>
-                <td><input type="number" value="${p.mrp}" data-field="mrp" data-product="${p.name}"></td>
-                <td>-</td>
-                <td><button class="btn btn-sm btn-outline" onclick="triggerImageUpload('${p.name}')">Change Photo</button></td>
-            </tr>
-        `;
-    }).join('');
+    container.innerHTML = `
+        <table class="pricing-table">
+            <thead>
+                <tr>
+                    <th>Photo</th>
+                    <th>Product</th>
+                    <th>Price (ends in .49/.99)</th>
+                    <th>MRP</th>
+                    <th>Token</th>
+                    <th>Photo</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${state.products.map(p => {
+                    const customImg = state.adminImages[p.name] || p.image;
+                    return `
+                    <tr data-product="${p.name}">
+                        <td><img src="${customImg}" alt="${p.name}" style="width:60px;height:75px;object-fit:cover;border-radius:8px;"></td>
+                        <td>${p.name}</td>
+                        <td><input type="number" value="${p.price}" data-field="price" data-product="${p.name}"></td>
+                        <td><input type="number" value="${p.mrp}" data-field="mrp" data-product="${p.name}"></td>
+                        <td>100% Full Payment</td>
+                        <td><button class="btn btn-sm btn-outline" onclick="triggerImageUpload('${p.name}')" type="button">Change Photo</button></td>
+                    </tr>
+                    `;
+                }).join('')}
+            </tbody>
+        </table>
+    `;
 }
-
-// Call renderAdminProductPricing when admin pricing tab is shown
-// We'll override switchAdminTab to also call this
 
 function handlePricingChange(e) {
     const input = e.target;
@@ -842,7 +1230,11 @@ function handleProductPricingChange(e) {
     const product = state.products.find(p => p.name === productName);
     if (!product) return;
 
-    if (field === 'price') product.price = value;
+    // Ensure price ends in .49 or .99
+    if (field === 'price') {
+        product.price = roundTo49or99(value);
+        input.value = product.price; // Update input to show rounded value
+    }
     if (field === 'mrp') product.mrp = value;
 
     showToast(`Updated ${productName} ${field}`);
@@ -858,6 +1250,7 @@ function triggerImageUpload(productName) {
     const preview = document.getElementById('image-upload-preview');
     preview.innerHTML = '';
     openModal('image-upload-modal');
+    lockBodyScroll(true);
 }
 
 function handleImageUpload(e) {
@@ -898,7 +1291,7 @@ function renderAdminBlocks() {
                 <span class="block-type">${b.type === 'full' ? 'Full Day Block' : 'Time Block'}</span>
                 <span class="block-details">${b.date}${b.type === 'time' ? ` ${b.start}-${b.end}` : ''}</span>
             </div>
-            <button class="block-remove" onclick="removeBlock(${i})">Remove</button>
+            <button class="block-remove" onclick="removeBlock(${i})" type="button">Remove</button>
         </div>
     `).join('');
 }
@@ -950,9 +1343,9 @@ function renderAdminBookings() {
             <td>${o.customerName}<br><small>${o.mobile}</small></td>
             <td><span style="text-transform:capitalize;color:var(--brushed-gold)">${o.type}</span></td>
             <td>${o.product}</td>
-            <td>${o.sizeVariant || ''} ${o.customSize || ''}</td>
+            <td>${o.sizeVariant || ''}</td>
             <td>${o.eventDate || ''} ${o.startTime || ''} ${o.duration || ''}hrs</td>
-            <td>₹${o.studioPrice.toLocaleString()}</td>
+            <td>₹${o.studioPrice.toLocaleString()}${o.deliveryCharge ? ` + ₹${o.deliveryCharge}` : ''}</td>
             <td>
                 <select onchange="updateOrderStatus('${o.orderId}', this.value)">
                     <option value="Active" ${o.status==='Active'?'selected':''}>Active</option>
@@ -961,7 +1354,7 @@ function renderAdminBookings() {
                     <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
                 </select>
             </td>
-            <td><button class="btn btn-sm btn-outline" onclick="whatsappAdminOrder('${o.orderId}')">WhatsApp</button></td>
+            <td><button class="btn btn-sm btn-outline" onclick="whatsappAdminOrder('${o.orderId}')" type="button">WhatsApp</button></td>
         </tr>
     `).join('');
 }
@@ -993,7 +1386,6 @@ function renderAdminChatList() {
     const list = document.getElementById('admin-chat-list');
     const customers = {};
 
-    // Group chats by mobile
     Object.entries(state.chats).forEach(([mobile, messages]) => {
         const lastMsg = messages[messages.length - 1];
         const order = state.orders.find(o => o.mobile === mobile);
@@ -1025,7 +1417,6 @@ function handleAdminChatClick(e) {
     const messages = state.chats[mobile] || [];
     const container = document.getElementById('chat-messages');
 
-    // Admin view - show all messages with reply capability
     container.innerHTML = messages.map(m => `
         <div class="chat-message ${m.from === 'admin' ? 'admin' : 'client'}">
             <div>${m.text}</div>
@@ -1033,12 +1424,11 @@ function handleAdminChatClick(e) {
         </div>
     `).join('');
 
-    // Add admin reply input
     container.innerHTML += `
         <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--card-border);">
             <div style="display:flex; gap:12px;">
-                <input type="text" id="admin-reply-input" placeholder="Reply to ${mobile}..." style="flex:1;">
-                <button class="btn btn-primary" onclick="sendAdminReply('${mobile}')"><i class="fa-solid fa-paper-plane"></i></button>
+                <input type="text" id="admin-reply-input" placeholder="Reply to ${mobile}..." style="flex:1; padding:12px; border:2px solid var(--card-border); border-radius:var(--radius-md); background:var(--obsidian); color:var(--warm-ivory);">
+                <button class="btn btn-primary" onclick="sendAdminReply('${mobile}')" type="button"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
     `;
@@ -1072,7 +1462,6 @@ function sendNotification() {
     if (!title || !message) return showToast("Fill title and message");
 
     if (type === 'broadcast') {
-        // Show to all users
         showToast(`Broadcast sent: ${title}`);
     } else {
         const mobile = document.getElementById('notification-mobile').value;
@@ -1084,17 +1473,98 @@ function sendNotification() {
     document.getElementById('notification-message').value = '';
 }
 
-// --- UTILS ---
+// --- MODAL & SCROLL MANAGEMENT ---
+const modalStack = [];
+let lastScrollY = 0;
+
 function openModal(id) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+
+    modalStack.push(id);
+    lastScrollY = window.scrollY;
+
     document.getElementById('overlay').classList.add('active');
-    document.getElementById(id).classList.add('active');
+    modal.classList.add('active');
+
+    // Lock body scroll
+    lockBodyScroll(true);
+
+    // Focus first focusable element
+    setTimeout(() => {
+        const focusable = modal.querySelector('input, select, textarea, button:not(.modal-close)');
+        if (focusable) focusable.focus();
+    }, 100);
 }
 
 function closeModals() {
     document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
     document.getElementById('overlay').classList.remove('active');
+    modalStack.length = 0;
+    lockBodyScroll(false);
 }
 
+function lockBodyScroll(lock) {
+    const html = document.documentElement;
+    const body = document.body;
+
+    if (lock) {
+        lastScrollY = window.scrollY;
+        html.style.overflow = 'hidden';
+        html.style.position = 'fixed';
+        html.style.width = '100%';
+        html.style.top = `-${lastScrollY}px`;
+        html.style.overscrollBehavior = 'none';
+        body.style.overflow = 'hidden';
+        body.style.position = 'fixed';
+        body.style.width = '100%';
+        body.style.top = `-${lastScrollY}px`;
+        body.style.overscrollBehavior = 'none';
+        html.classList.add('modal-open');
+        body.classList.add('modal-open');
+    } else {
+        html.style.overflow = '';
+        html.style.position = '';
+        html.style.width = '';
+        html.style.top = '';
+        html.style.overscrollBehavior = '';
+        body.style.overflow = '';
+        body.style.position = '';
+        body.style.width = '';
+        body.style.top = '';
+        body.style.overscrollBehavior = '';
+        html.classList.remove('modal-open');
+        body.classList.remove('modal-open');
+        window.scrollTo(0, lastScrollY);
+    }
+}
+
+// Browser back button handling
+function handlePopState(e) {
+    if (modalStack.length > 0) {
+        const currentModal = modalStack[modalStack.length - 1];
+
+        // If it's booking or product-order modal, go back a step
+        if (currentModal === 'booking-modal' || currentModal === 'product-order-modal') {
+            if ((currentModal === 'booking-modal' && bookingStep > 1) ||
+                (currentModal === 'product-order-modal' && productOrderStep > 1)) {
+                // Go back a step within modal
+                e.preventDefault();
+                history.pushState(null, '', location.href);
+                if (currentModal === 'booking-modal') handleBookingBack();
+                else handleProductOrderBack();
+                return;
+            }
+        }
+
+        // Close modal
+        e.preventDefault();
+        closeModals();
+        history.pushState(null, '', location.href);
+    }
+}
+
+// --- UTILS ---
 function showToast(msg) {
     const toast = document.getElementById('toast');
     document.getElementById('toast-msg').textContent = msg;

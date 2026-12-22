@@ -158,19 +158,22 @@
     <!-- Sign In / Sign Up Modal -->
     <div id="auth-modal" class="modal">
         <div class="modal-content auth-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
 
             <!-- Demo OTP Banner -->
             <div id="demo-otp-banner" class="demo-otp-banner hidden">
                 <i class="fa-solid fa-flask"></i>
                 <span id="demo-otp-text">Demo Mode: Your OTP is <strong id="demo-otp-code">123456</strong></span>
-                <button class="close-banner" onclick="this.parentElement.classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button>
+                <button class="close-banner" type="button" onclick="this.parentElement.classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <!-- Step 1: Name & Mobile -->
             <div id="auth-step-1">
                 <h3>Sign In to Your Studio</h3>
-                <p class="form-hint">Enter your name and mobile number to receive a 6-digit OTP</p>
+                <p class="form-hint">Enter your name and mobile number to receive a 6-digit OTP via SMS</p>
+
+                <!-- reCAPTCHA container for Firebase Phone Auth -->
+                <div id="recaptcha-container" style="display:none;"></div>
 
                 <div class="form-group">
                     <label>Full Name</label>
@@ -186,7 +189,7 @@
                 </div>
 
                 <button type="button" class="btn btn-primary btn-block" id="send-otp-btn">Send OTP</button>
-                <p class="form-hint" style="text-align:center; margin-top:12px;">Demo OTP will appear above — no SMS needed</p>
+                <p class="form-hint" style="text-align:center; margin-top:12px;">Demo mode: OTP will appear above if Firebase not configured</p>
             </div>
 
             <!-- Step 2: OTP Verification -->
@@ -211,11 +214,16 @@
     </div>
 
     <!-- Service Booking Modal -->
-    <div id="booking-modal" class="modal">
+    <div id="booking-modal" class="modal" data-modal-step="1">
         <div class="modal-content booking-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
 
-            <h2 class="section-title" id="booking-title">Book Pencil Sketch</h2>
+            <div class="modal-header">
+                <button type="button" class="modal-back-btn" id="booking-back-btn" aria-label="Back">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <h2 class="section-title" id="booking-title">Book Pencil Sketch</h2>
+            </div>
 
             <form id="booking-form">
                 <div class="booking-grid">
@@ -246,36 +254,26 @@
                                 <input type="text" id="booking-pincode" maxlength="6" pattern="[0-9]{6}" required>
                             </div>
                         </div>
+
+                        <!-- Parbhani validation message for Mehandi/Rangoli -->
+                        <div id="parbhani-validation-msg" class="validation-message hidden" style="color: #ff6b6b; font-size: 0.85rem; margin-top: 8px; padding: 8px; background: rgba(255,107,107,0.1); border-radius: 8px; border: 1px solid #ff6b6b;">
+                            <i class="fa-solid fa-circle-exclamation"></i> Mehandi and Rangoli services are currently available only in Parbhani, Maharashtra. Custom Sketches and Jewellery Products ship All Over India.
+                        </div>
                     </div>
 
                     <!-- Right: Service Options & Price -->
                     <div class="booking-options">
                         <h4>Service Configuration</h4>
 
-                        <!-- Size/Variant Selector -->
+                        <!-- Size Selector (only for Pencil/Blood Sketch) -->
                         <div class="form-group" id="size-variant-group">
-                            <label>Select Size / Variant <span class="required">*</span></label>
+                            <label>Select Size <span class="required">*</span></label>
                             <select id="booking-size-variant" required>
                                 <!-- Populated dynamically -->
                             </select>
                         </div>
 
-                        <!-- Custom Size Inputs (for Sketches) -->
-                        <div id="custom-size-group" class="hidden">
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label>Height (inches) <span class="required">*</span></label>
-                                    <input type="number" id="custom-height" min="1" max="100" step="0.5" placeholder="e.g., 12" required>
-                                </div>
-                                <div class="form-group">
-                                    <label>Width (inches) <span class="required">*</span></label>
-                                    <input type="number" id="custom-width" min="1" max="100" step="0.5" placeholder="e.g., 10" required>
-                                </div>
-                            </div>
-                            <p class="form-hint">Price = Height × Width × ₹18/sq.in (rounded to .99)</p>
-                        </div>
-
-                        <!-- Event Date & Time (for Events) -->
+                        <!-- Event Date & Time (for Events - Mehandi/Rangoli) -->
                         <div id="event-datetime-group" class="hidden">
                             <div class="form-group">
                                 <label>Event Date <span class="required">*</span></label>
@@ -287,15 +285,19 @@
                                     <!-- Time slots populated dynamically -->
                                 </select>
                             </div>
+                            <p class="form-hint">Available slots: 7:00 AM to 9:00 PM (respecting Admin holiday blocks)</p>
+                        </div>
+
+                        <!-- Reference Photo & Note (for Sketches) -->
+                        <div id="reference-group" class="hidden">
                             <div class="form-group">
-                                <label>Duration (hours)</label>
-                                <select id="booking-duration">
-                                    <option value="2">2 Hours</option>
-                                    <option value="3" selected>3 Hours</option>
-                                    <option value="4">4 Hours</option>
-                                    <option value="5">5 Hours</option>
-                                    <option value="6">6 Hours</option>
-                                </select>
+                                <label>Reference Photo (Optional)</label>
+                                <input type="file" id="booking-reference-photo" accept="image/*">
+                                <p class="form-hint">Upload a reference photo for your custom sketch</p>
+                            </div>
+                            <div class="form-group">
+                                <label>Special Instructions / Note (Optional)</label>
+                                <textarea id="booking-note" rows="2" placeholder="Any specific details, style preferences, or message for the artist..."></textarea>
                             </div>
                         </div>
 
@@ -310,7 +312,7 @@
                                 <span id="price-studio">₹0</span>
                             </div>
                             <div class="price-row highlight">
-                                <span>Token Today (33%)</span>
+                                <span>Token Today (40%)</span>
                                 <span id="price-token">₹0</span>
                             </div>
                             <div class="price-row">
@@ -327,11 +329,16 @@
     </div>
 
     <!-- Product Order Modal (for Jewellery) -->
-    <div id="product-order-modal" class="modal">
+    <div id="product-order-modal" class="modal" data-modal-step="1">
         <div class="modal-content booking-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
 
-            <h2 class="section-title" id="product-order-title">Order Product</h2>
+            <div class="modal-header">
+                <button type="button" class="modal-back-btn" id="product-order-back-btn" aria-label="Back">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <h2 class="section-title" id="product-order-title">Order Product</h2>
+            </div>
 
             <form id="product-order-form">
                 <div class="booking-grid">
@@ -387,19 +394,37 @@
                             </div>
                         </div>
 
+                        <!-- Delivery Charge Estimator -->
+                        <div id="delivery-estimator" class="delivery-estimator">
+                            <h5><i class="fa-solid fa-truck"></i> Estimated Delivery Charge</h5>
+                            <div class="delivery-info">
+                                <span id="delivery-charge-display">₹99</span>
+                                <span id="delivery-zone-display" class="delivery-zone">All India</span>
+                            </div>
+                            <p class="form-hint" id="delivery-hint">Enter pincode/city to calculate exact delivery charge</p>
+                        </div>
+
                         <!-- Price Breakdown -->
                         <div class="price-breakdown" id="product-price-breakdown">
                             <div class="price-row">
-                                <span>Unit Price (MRP ₹<span id="product-mrp-display">299</span>)</span>
+                                <span>Product Price (MRP ₹<span id="product-mrp-display">299</span>)</span>
                                 <span id="product-unit-price">₹149</span>
                             </div>
+                            <div class="price-row">
+                                <span>Quantity (× <span id="product-qty-display">1</span>)</span>
+                                <span id="product-subtotal">₹149</span>
+                            </div>
+                            <div class="price-row">
+                                <span>Estimated Delivery</span>
+                                <span id="product-delivery-charge">₹99</span>
+                            </div>
                             <div class="price-row highlight">
-                                <span>Total (× <span id="product-qty-display">1</span>)</span>
-                                <span id="product-total-price">₹149</span>
+                                <span>Payable Amount (100% Full Payment)</span>
+                                <span id="product-total-payable">₹248</span>
                             </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary btn-block btn-lg">Order Product</button>
+                        <button type="submit" class="btn btn-primary btn-block btn-lg">Order Product (100% Payment)</button>
                     </div>
                 </div>
             </form>
@@ -409,15 +434,15 @@
     <!-- Booking Success / WhatsApp Handoff Modal -->
     <div id="success-modal" class="modal">
         <div class="modal-content success-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
             <div class="success-icon"><i class="fa-solid fa-check"></i></div>
             <h3>Booking Confirmed!</h3>
             <p id="success-message">Your booking has been saved. Order ID: <strong id="success-order-id"></strong></p>
             <div class="success-actions">
-                <button class="btn btn-primary btn-lg" id="whatsapp-handoff-btn">
+                <button class="btn btn-primary btn-lg" id="whatsapp-handoff-btn" type="button">
                     <i class="fa-brands fa-whatsapp"></i> Send Details on WhatsApp
                 </button>
-                <button class="btn btn-outline" id="view-orders-btn">View My Orders</button>
+                <button class="btn btn-outline" id="view-orders-btn" type="button">View My Orders</button>
             </div>
         </div>
     </div>
@@ -425,7 +450,7 @@
     <!-- My Orders Modal -->
     <div id="orders-modal" class="modal">
         <div class="modal-content orders-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
             <h2 class="section-title">My Orders</h2>
             <div id="orders-list" class="orders-list">
                 <!-- Orders injected by JS -->
@@ -436,7 +461,7 @@
     <!-- Chat Modal -->
     <div id="chat-modal" class="modal">
         <div class="modal-content chat-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
             <h2 class="section-title">Studio Chat</h2>
             <div class="chat-header">
                 <p>Chat with our studio team about your booking or custom requests.</p>
@@ -446,7 +471,7 @@
             </div>
             <div class="chat-input-area">
                 <input type="text" id="chat-input" placeholder="Type your message...">
-                <button class="btn btn-primary" id="chat-send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                <button class="btn btn-primary" id="chat-send-btn" type="button"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
     </div>
@@ -454,15 +479,15 @@
     <!-- Admin Panel Modal -->
     <div id="admin-modal" class="modal">
         <div class="modal-content admin-content full-width">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
             <h2 class="section-title">Studio Admin Panel</h2>
 
             <div class="admin-tabs">
-                <button class="admin-tab active" data-admin-tab="pricing">Pricing Atelier</button>
-                <button class="admin-tab" data-admin-tab="holidays">Holiday &amp; Time Blocks</button>
-                <button class="admin-tab" data-admin-tab="bookings">Active Bookings</button>
-                <button class="admin-tab" data-admin-tab="chat">Studio Chat Center</button>
-                <button class="admin-tab" data-admin-tab="notifications">Notification Dispatcher</button>
+                <button class="admin-tab active" data-admin-tab="pricing" type="button">Pricing Atelier</button>
+                <button class="admin-tab" data-admin-tab="holidays" type="button">Holiday &amp; Time Blocks</button>
+                <button class="admin-tab" data-admin-tab="bookings" type="button">Active Bookings</button>
+                <button class="admin-tab" data-admin-tab="chat" type="button">Studio Chat Center</button>
+                <button class="admin-tab" data-admin-tab="notifications" type="button">Notification Dispatcher</button>
             </div>
 
             <!-- Tab 1: Pricing Atelier -->
@@ -492,7 +517,7 @@
                         </div>
                         <div class="form-group" style="flex:1;">
                             <label>&nbsp;</label>
-                            <button class="btn btn-primary btn-block" id="add-full-day-block">Block Full Day</button>
+                            <button class="btn btn-primary btn-block" id="add-full-day-block" type="button">Block Full Day</button>
                         </div>
                     </div>
                     <div class="form-row" style="margin-bottom: 20px;">
@@ -510,7 +535,7 @@
                         </div>
                         <div class="form-group" style="flex:1;">
                             <label>&nbsp;</label>
-                            <button class="btn btn-primary btn-block" id="add-time-block">Add Time Block</button>
+                            <button class="btn btn-primary btn-block" id="add-time-block" type="button">Add Time Block</button>
                         </div>
                     </div>
                     <h4>Active Blocks</h4>
@@ -582,7 +607,7 @@
                         <label>Message</label>
                         <textarea id="notification-message" rows="3" placeholder="Your message here..."></textarea>
                     </div>
-                    <button class="btn btn-primary" id="send-notification-btn">Send Notification</button>
+                    <button class="btn btn-primary" id="send-notification-btn" type="button">Send Notification</button>
                 </div>
             </div>
         </div>
@@ -591,15 +616,15 @@
     <!-- Image Upload Modal (for Admin Pricing Tab) -->
     <div id="image-upload-modal" class="modal">
         <div class="modal-content image-upload-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
             <h3>Change Artwork Photo</h3>
             <p class="form-hint">Upload a new photo from your gallery. Image will be compressed and stored in localStorage.</p>
             <div class="image-upload-preview" id="image-upload-preview">
                 <!-- Preview shown here -->
             </div>
             <input type="file" id="image-upload-input" accept="image/*" style="display:none;">
-            <button class="btn btn-outline btn-block" id="image-upload-trigger">Choose Photo from Gallery</button>
-            <button class="btn btn-primary btn-block" id="image-upload-save" style="margin-top:12px;">Save Photo</button>
+            <button class="btn btn-outline btn-block" id="image-upload-trigger" type="button">Choose Photo from Gallery</button>
+            <button class="btn btn-primary btn-block" id="image-upload-save" type="button" style="margin-top:12px;">Save Photo</button>
         </div>
     </div>
 
@@ -615,6 +640,10 @@
     </a>
 
     <div class="overlay" id="overlay"></div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
     <script src="app.js"></script>
 </body>

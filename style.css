@@ -46,6 +46,16 @@ html {
     scroll-behavior: smooth;
 }
 
+/* Mobile scroll lock when modal is open */
+html.modal-open,
+body.modal-open {
+    overflow: hidden !important;
+    position: fixed !important;
+    width: 100% !important;
+    overscroll-behavior: none !important;
+    touch-action: none !important;
+}
+
 body {
     font-family: 'DM Sans', sans-serif;
     background-color: var(--obsidian);
@@ -423,6 +433,45 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
 }
 
 /* ========================================
+   SERVICE & PRODUCT BADGES
+   ======================================== */
+.service-badge,
+.product-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: rgba(26, 31, 46, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--bright-gold);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    z-index: 2;
+    border: 1px solid var(--card-border);
+}
+
+.product-badge {
+    left: auto;
+    right: 16px;
+}
+
+/* Location badges */
+.badge-parbhani-only {
+    background: rgba(255, 107, 107, 0.2) !important;
+    color: #ff6b6b !important;
+    border-color: #ff6b6b !important;
+}
+
+.badge-all-india {
+    background: rgba(52, 199, 89, 0.2) !important;
+    color: #34c759 !important;
+    border-color: #34c759 !important;
+}
+
+/* ========================================
    SERVICES / BOOKING GRID
    ======================================== */
 .services { padding: 100px 0; }
@@ -480,23 +529,6 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
 }
 
 .service-card:hover .service-img img { transform: scale(1.05); }
-
-.service-badge {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    background: rgba(26, 31, 46, 0.95);
-    backdrop-filter: blur(10px);
-    padding: 6px 14px;
-    border-radius: 50px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--bright-gold);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    z-index: 2;
-    border: 1px solid var(--card-border);
-}
 
 .service-info {
     padding: 24px;
@@ -614,23 +646,6 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
 }
 
 .product-card:hover .product-img img { transform: scale(1.05); }
-
-.product-badge {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    background: rgba(26, 31, 46, 0.95);
-    backdrop-filter: blur(10px);
-    padding: 6px 14px;
-    border-radius: 50px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--bright-gold);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    z-index: 2;
-    border: 1px solid var(--card-border);
-}
 
 .product-info {
     padding: 24px;
@@ -1008,6 +1023,9 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
     transition: var(--transition-spring);
     box-shadow: var(--shadow-strong);
     border: 1px solid var(--card-border);
+    /* Mobile touch scrolling */
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
 }
 
 .modal.active .modal-content { transform: scale(1); }
@@ -1016,6 +1034,58 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
 
 @media (max-width: 640px) {
     .modal-content { padding: 24px; margin: 12px; max-height: 95vh; }
+}
+
+/* Modal Header with Back Button */
+.modal-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    position: relative;
+    z-index: 1;
+}
+
+.modal-back-btn {
+    position: relative;
+    z-index: 10002;
+    background: var(--midnight-slate-light);
+    border: 1px solid var(--card-border);
+    color: var(--muted-gold);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    pointer-events: auto;
+    touch-action: manipulation;
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+}
+
+.modal-back-btn:hover {
+    background: var(--brushed-gold);
+    color: var(--obsidian);
+    border-color: transparent;
+}
+
+.modal-back-btn:focus-visible {
+    outline: 3px solid var(--bright-gold);
+    outline-offset: 2px;
+}
+
+.modal-header .section-title {
+    margin-bottom: 0;
+    flex: 1;
+    text-align: center;
+}
+
+.modal-header .section-title::after {
+    display: none;
 }
 
 .close-btn {
@@ -1234,6 +1304,15 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
 
 .price-row span:last-child { font-family: 'Playfair Display', serif; }
 
+/* Validation Message */
+.validation-message {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.validation-message i { font-size: 0.9rem; }
+
 /* Product Order Modal */
 .product-order-preview {
     aspect-ratio: 4/5;
@@ -1248,6 +1327,45 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+/* Delivery Estimator */
+.delivery-estimator {
+    background: rgba(212, 168, 83, 0.05);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin: 20px 0;
+}
+
+.delivery-estimator h5 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    color: var(--brushed-gold);
+    margin-bottom: 12px;
+    font-family: 'Playfair Display', serif;
+}
+
+.delivery-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--bright-gold);
+    font-family: 'Playfair Display', serif;
+}
+
+.delivery-zone {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted-gold);
+    font-family: 'DM Sans', sans-serif;
+    background: rgba(212, 168, 83, 0.1);
+    padding: 4px 12px;
+    border-radius: 50px;
 }
 
 /* Success Modal */
@@ -1322,6 +1440,8 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
 }
 
 .chat-message {
