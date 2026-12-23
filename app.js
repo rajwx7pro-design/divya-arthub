@@ -31,7 +31,7 @@ function ensureEmailJS() {
 
 let emailJSEnabled = false;
 
-// --- OTP STATE (in-memory, not localStorage for security) ---
+// --- OTP STATE (persisted in localStorage for cross-tab/app survival) ---
 const otpState = {
     email: null,
     otp: null,
@@ -379,13 +379,13 @@ function setOtpState(email, otp) {
     otpState.otp = otp;
     otpState.expiry = Date.now() + 10 * 60 * 1000; // 10 minutes
 
-    // Persist to sessionStorage so it survives tab reload (e.g., user switching to Gmail app)
+    // Persist to localStorage so it survives browser close/reopen (e.g., user checking Gmail)
     const pendingOtp = {
         email: email.trim().toLowerCase(),
         otp: String(otp),
         expiresAt: otpState.expiry
     };
-    sessionStorage.setItem('divya_pending_otp', JSON.stringify(pendingOtp));
+    localStorage.setItem('divya_pending_otp', JSON.stringify(pendingOtp));
 }
 
 function clearOtpState() {
@@ -396,20 +396,20 @@ function clearOtpState() {
         clearInterval(otpState.resendTimer);
         otpState.resendTimer = null;
     }
-    // Clear sessionStorage as well
-    sessionStorage.removeItem('divya_pending_otp');
+    // Clear localStorage as well
+    localStorage.removeItem('divya_pending_otp');
 }
 
-// Load pending OTP from sessionStorage (fallback for tab reload scenarios)
+// Load pending OTP from localStorage (survives browser close/reopen)
 function loadPendingOtpFromStorage() {
     try {
-        const stored = sessionStorage.getItem('divya_pending_otp');
+        const stored = localStorage.getItem('divya_pending_otp');
         if (!stored) return null;
         const parsed = JSON.parse(stored);
         if (!parsed || !parsed.email || !parsed.otp || !parsed.expiresAt) return null;
         return parsed;
     } catch (e) {
-        console.warn('Failed to parse sessionStorage OTP:', e);
+        console.warn('Failed to parse localStorage OTP:', e);
         return null;
     }
 }
