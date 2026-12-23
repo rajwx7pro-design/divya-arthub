@@ -2,68 +2,34 @@
    ARTIST DIVYA STUDIO - APPLICATION CORE
    ======================================== */
 
-// --- FIREBASE CONFIG ---
-const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyAEmpfcOrWqnFjNoPsCru2FDvKvK3nZ7dI",
-    authDomain: "agent-a1f68.firebaseapp.com",
-    projectId: "agent-a1f68",
-    storageBucket: "agent-a1f68.firebasestorage.app",
-    messagingSenderId: "912374823175",
-    appId: "1:912374823175:web:8fb6875c8f1e26eb172da2",
-    measurementId: "G-NQ6S7X4WDQ"
+// --- EMAILJS CONFIG ---
+const EMAILJS_CONFIG = {
+    publicKey: "8TlxQI7A70xH8y0QX",
+    serviceId: "service_divya_otp",
+    templateId: "template_7t07c47"
 };
 
-// Initialize Firebase
-let firebaseApp = null;
-let firebaseAuth = null;
-let recaptchaVerifier = null;
-let confirmationResult = null;
-
-function initFirebase() {
-    try {
-        if (typeof firebase !== 'undefined' && FIREBASE_CONFIG.apiKey) {
-            // Initialize safely - check if app already exists
-            if (!firebase.apps.length) {
-                firebaseApp = firebase.initializeApp(FIREBASE_CONFIG);
-            } else {
-                firebaseApp = firebase.app();
-            }
-            firebaseAuth = firebaseApp.auth();
-
-            // Initialize reCAPTCHA verifier (cleanly - will be reset when needed)
-            initRecaptchaVerifier();
-
-            console.log('Firebase initialized successfully');
-            return true;
-        } else {
-            console.log('Firebase not configured - using demo mode');
-            return false;
-        }
-    } catch (e) {
-        console.warn('Firebase init failed:', e);
+// Initialize EmailJS
+function initEmailJS() {
+    if (typeof emailjs !== 'undefined') {
+        emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
+        console.log('EmailJS initialized successfully');
+        return true;
+    } else {
+        console.warn('EmailJS SDK not loaded');
         return false;
     }
 }
 
-function initRecaptchaVerifier() {
-    // Clean up existing verifier if any
-    if (recaptchaVerifier) {
-        try {
-            recaptchaVerifier.clear();
-        } catch (e) {
-            // Ignore cleanup errors
-        }
-    }
+let emailJSEnabled = false;
 
-    // Initialize a clean RecaptchaVerifier
-    recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-        size: 'invisible'
-    });
-
-    console.log('reCAPTCHA verifier initialized');
-}
-
-let firebaseEnabled = false;
+// --- OTP STATE (in-memory, not localStorage for security) ---
+const otpState = {
+    email: null,
+    otp: null,
+    expiry: 0,
+    resendTimer: null
+};
 
 // --- STATE MANAGEMENT ---
 const state = {
@@ -262,7 +228,7 @@ function calculateCustomSketchPrice(height, width, rate) {
 
 // --- INITIALIZATION ---
 function initApp() {
-    firebaseEnabled = initFirebase();
+    emailJSEnabled = initEmailJS();
     initUI();
     renderServices();
     renderProducts();
@@ -371,8 +337,8 @@ function updateNavbarUI() {
             <div class="user-avatar" id="user-profile-toggle">${user.name.charAt(0)}</div>
         `;
         document.getElementById('dropdown-user-name').textContent = user.name;
-        document.getElementById('dropdown-user-mobile').textContent = user.mobile;
-        if (state.adminMobile.includes(user.mobile)) {
+        document.getElementById('dropdown-user-mobile').textContent = user.email || user.mobile;
+        if (user.isAdmin) {
             document.getElementById('admin-panel-btn').classList.remove('hidden');
         } else {
             document.getElementById('admin-panel-btn').classList.add('hidden');
@@ -386,204 +352,237 @@ function updateNavbarUI() {
     }
 }
 
-// --- FIREBASE SMS OTP ---
-async function handleSendOtp() {
-    const mobile = document.getElementById('auth-mobile').value;
-    const name = document.getElementById('auth-name').value;
+// --- EMAILJS GMAIL OTP ---
+function generateOtp() {
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    return String(array[0] % 1000000).padStart(6, '0');
+}
 
-    if (mobile.length !== 10 || !/^[6-9]\d{9}$/.test(mobile)) {
-        return showToast("Enter valid 10-digit Indian mobile number (starting with 6-9)");
+function setOtpState(email, otp) {
+    otpState.email = email;
+    otpState.otp = otp;
+    otpState.expiry = Date.now() + 10 * 60 * 1000; // 10 minutes
+}
+
+function clearOtpState() {
+    otpState.email = null;
+    otpState.otp = null;
+    otpState.expiry = 0;
+    if (otpState.resendTimer) {
+        clearInterval(otpState.resendTimer);
+        otpState.resendTimer = null;
     }
-    if (!name.trim()) {
+}
+
+function isOtpValid(inputOtp) {
+    if (!otpState.otp || !otpState.email) return false;
+    if (Date.now() > otpState.expiry) return false;
+    return otpState.otp === inputOtp;
+}
+
+function isOtpExpired() {
+    return Date.now() > otpState.expiry;
+}
+
+async function sendOtpEmail(email, otp) {
+    if (!emailJSEnabled) {
+        throw new Error('EmailJS not initialized');
+    }
+
+    const templateParams = {
+        email: email,
+        passcode: otp,
+        time: "10 minutes"
+    };
+
+    return emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, templateParams);
+}
+
+async function handleSendOtp() {
+    const email = document.getElementById('auth-email').value.trim().toLowerCase();
+    const name = document.getElementById('auth-name').value.trim();
+
+    // Validate email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        return showToast("Enter a valid Gmail/Email address");
+    }
+    if (!name) {
         return showToast("Enter your name");
     }
 
-    const phoneNumber = '+91' + mobile;
-    document.getElementById('otp-mobile-display').textContent = mobile;
+    document.getElementById('otp-email-display').textContent = email;
 
-    if (firebaseEnabled && firebaseAuth) {
-        try {
-            // Show loading state
-            const sendBtn = document.getElementById('send-otp-btn');
-            sendBtn.disabled = true;
-            sendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending OTP...';
+    // Show loading state
+    const sendBtn = document.getElementById('send-otp-btn');
+    const btnText = sendBtn.querySelector('.btn-text');
+    const btnLoading = sendBtn.querySelector('.btn-loading');
+    sendBtn.disabled = true;
+    btnText.classList.add('hidden');
+    btnLoading.classList.remove('hidden');
 
-            // Hide demo banner if visible
-            document.getElementById('demo-otp-banner').classList.add('hidden');
+    // Hide error message
+    document.getElementById('otp-error').style.display = 'none';
 
-            // Reset reCAPTCHA verifier cleanly for fresh attempt (handles retries/edits)
-            initRecaptchaVerifier();
+    try {
+        const otp = generateOtp();
+        await sendOtpEmail(email, otp);
+        setOtpState(email, otp);
 
-            confirmationResult = await firebaseAuth.signInWithPhoneNumber(phoneNumber, recaptchaVerifier);
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        sendBtn.disabled = false;
 
-            sendBtn.disabled = false;
-            sendBtn.textContent = 'Send OTP';
-
-            showAuthStep(2);
-            startOtpTimer();
-            showToast('OTP sent successfully via SMS');
-        } catch (error) {
-            console.error('Firebase SMS error:', error);
-            const sendBtn = document.getElementById('send-otp-btn');
-            sendBtn.disabled = false;
-            sendBtn.textContent = 'Send OTP';
-
-            // Show specific error messages
-            let errorMsg = 'Failed to send OTP. ';
-            if (error.code === 'auth/too-many-requests') {
-                errorMsg += 'Too many requests. Please wait before trying again.';
-            } else if (error.code === 'auth/invalid-phone-number') {
-                errorMsg += 'Invalid phone number format.';
-            } else if (error.code === 'auth/captcha-check-failed') {
-                errorMsg += 'reCAPTCHA verification failed. Please try again.';
-            } else if (error.code === 'auth/quota-exceeded') {
-                errorMsg += 'SMS quota exceeded. Please try again later.';
-            } else if (error.code === 'auth/network-request-failed') {
-                errorMsg += 'Network error. Please check your connection.';
-            } else if (error.code === 'auth/unauthorized-domain') {
-                errorMsg += 'This domain is not authorized for Firebase Auth. Please add it in Firebase Console.';
-            } else {
-                errorMsg += error.message || 'Please try again.';
-            }
-
-            showToast(errorMsg);
-        }
-    } else {
-        // Demo mode
-        document.getElementById('demo-otp-banner').classList.remove('hidden');
-        document.getElementById('demo-otp-code').textContent = "123456";
         showAuthStep(2);
-        startOtpTimer();
-        showToast('Demo mode - OTP is 123456');
+        startResendTimer();
+        showToast('OTP sent successfully to your email');
+    } catch (error) {
+        console.error('EmailJS send error:', error);
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        sendBtn.disabled = false;
+
+        let errorMsg = 'Failed to send OTP. ';
+        if (error.status === 400) {
+            errorMsg += 'Invalid request. Please check your email and try again.';
+        } else if (error.status === 429) {
+            errorMsg += 'Too many requests. Please wait before trying again.';
+        } else if (error.status >= 500) {
+            errorMsg += 'Email service temporarily unavailable. Please try again later.';
+        } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+            errorMsg += 'Network error. Please check your connection.';
+        } else {
+            errorMsg += error.message || 'Please try again.';
+        }
+
+        showToast(errorMsg);
     }
 }
 
 async function handleVerifyOtp() {
-    const mobile = document.getElementById('auth-mobile').value;
-    const name = document.getElementById('auth-name').value;
+    const email = document.getElementById('auth-email').value.trim().toLowerCase();
+    const name = document.getElementById('auth-name').value.trim();
     const otp = Array.from(document.getElementById('otp-inputs').querySelectorAll('input')).map(i => i.value).join('');
 
     if (otp.length !== 6) {
         return showToast("Enter 6-digit OTP");
     }
 
-    if (firebaseEnabled && confirmationResult) {
-        try {
-            const verifyBtn = document.getElementById('verify-otp-btn');
-            verifyBtn.disabled = true;
-            verifyBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...';
+    const errorEl = document.getElementById('otp-error');
+    errorEl.style.display = 'none';
 
-            const result = await confirmationResult.confirm(otp);
-            const firebaseUser = result.user;
+    if (isOtpExpired()) {
+        errorEl.textContent = 'OTP has expired. Please request a new one.';
+        errorEl.style.display = 'block';
+        clearOtpState();
+        return;
+    }
 
-            verifyBtn.disabled = false;
-            verifyBtn.textContent = 'Verify & Sign In';
+    if (!isOtpValid(otp)) {
+        errorEl.textContent = 'Invalid OTP. Please check the 6-digit code and try again.';
+        errorEl.style.display = 'block';
+        return;
+    }
 
-            const newUser = {
-                name,
-                mobile,
-                uid: firebaseUser.uid,
-                isAdmin: state.adminMobile.includes(mobile)
-            };
-            state.user = newUser;
-            localStorage.setItem('dah_user', JSON.stringify(newUser));
-            updateNavbarUI();
-            closeModals();
-            showToast("Signed In Successfully!");
-        } catch (error) {
-            console.error('OTP verification error:', error);
-            const verifyBtn = document.getElementById('verify-otp-btn');
-            verifyBtn.disabled = false;
-            verifyBtn.textContent = 'Verify & Sign In';
+    // Valid OTP
+    const verifyBtn = document.getElementById('verify-otp-btn');
+    const btnText = verifyBtn.querySelector('.btn-text');
+    const btnLoading = verifyBtn.querySelector('.btn-loading');
+    verifyBtn.disabled = true;
+    btnText.classList.add('hidden');
+    btnLoading.classList.remove('hidden');
 
-            // Show specific error messages
-            let errorMsg = 'Verification failed. ';
-            if (error.code === 'auth/invalid-verification-code') {
-                errorMsg += 'Invalid OTP. Please check the 6-digit code and try again.';
-            } else if (error.code === 'auth/code-expired') {
-                errorMsg += 'OTP has expired. Please request a new one.';
-            } else if (error.code === 'auth/too-many-requests') {
-                errorMsg += 'Too many attempts. Please wait before trying again.';
-            } else if (error.code === 'auth/network-request-failed') {
-                errorMsg += 'Network error. Please check your connection.';
-            } else if (error.code === 'auth/unauthorized-domain') {
-                errorMsg += 'This domain is not authorized for Firebase Auth. Please add it in Firebase Console.';
-            } else {
-                errorMsg += error.message || 'Please try again.';
-            }
+    try {
+        const isAdmin = email.toLowerCase() === 'rajwx7pro@gmail.com';
+        const newUser = {
+            name,
+            email,
+            isAdmin
+        };
+        state.user = newUser;
+        localStorage.setItem('dah_user', JSON.stringify(newUser));
+        clearOtpState();
 
-            showToast(errorMsg);
-        }
-    } else {
-        // Demo mode verification
-        if (otp === "123456") {
-            const newUser = {
-                name,
-                mobile,
-                isAdmin: state.adminMobile.includes(mobile)
-            };
-            state.user = newUser;
-            localStorage.setItem('dah_user', JSON.stringify(newUser));
-            updateNavbarUI();
-            closeModals();
-            showToast("Signed In Successfully! (Demo Mode)");
-        } else {
-            showToast("Invalid OTP. Try 123456");
-        }
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        verifyBtn.disabled = false;
+
+        updateNavbarUI();
+        closeModals();
+        showToast("Signed In Successfully!");
+    } catch (error) {
+        console.error('Verification error:', error);
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        verifyBtn.disabled = false;
+        showToast('Verification failed. Please try again.');
     }
 }
 
-function handleLogout() {
-    if (firebaseEnabled && firebaseAuth) {
-        firebaseAuth.signOut().catch(console.error);
+function handleResendOtp() {
+    const email = document.getElementById('auth-email').value.trim().toLowerCase();
+    const name = document.getElementById('auth-name').value.trim();
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        return showToast("Enter a valid Gmail/Email address");
     }
-    state.user = null;
-    localStorage.removeItem('dah_user');
-    updateNavbarUI();
-    document.getElementById('user-dropdown').classList.add('hidden');
-    showToast("Logged out");
+    if (!name) {
+        return showToast("Enter your name");
+    }
+
+    handleSendOtp();
 }
 
 function showAuthStep(step) {
     document.getElementById('auth-step-1').classList.toggle('hidden', step !== 1);
     document.getElementById('auth-step-2').classList.toggle('hidden', step !== 2);
 
-    // Reset reCAPTCHA verifier when going back to step 1 (user changed phone number)
-    if (step === 1 && firebaseEnabled) {
-        initRecaptchaVerifier();
+    if (step === 1) {
+        clearOtpState();
         // Clear OTP inputs
         document.querySelectorAll('#otp-inputs input').forEach(input => {
             input.value = '';
             input.classList.remove('filled');
         });
+        // Focus email input
+        setTimeout(() => document.getElementById('auth-email').focus(), 100);
+    } else {
+        // Focus first OTP input
+        setTimeout(() => document.querySelector('#otp-inputs input').focus(), 100);
     }
 }
 
-function startOtpTimer() {
+function startResendTimer() {
     let sec = 30;
     const btn = document.getElementById('resend-otp-btn');
     const timer = document.getElementById('resend-timer');
+
+    if (otpState.resendTimer) {
+        clearInterval(otpState.resendTimer);
+    }
+
     btn.disabled = true;
-    const interval = setInterval(() => {
+    timer.textContent = sec;
+
+    otpState.resendTimer = setInterval(() => {
         sec--;
         timer.textContent = sec;
-        if (sec <= 0) { clearInterval(interval); btn.disabled = false; }
+        if (sec <= 0) {
+            clearInterval(otpState.resendTimer);
+            otpState.resendTimer = null;
+            btn.disabled = false;
+        }
     }, 1000);
 }
 
-// Handle Resend OTP button click
-function handleResendOtp() {
-    const mobile = document.getElementById('auth-mobile').value;
-    const name = document.getElementById('auth-name').value;
-
-    if (mobile.length !== 10 || !/^[6-9]\d{9}$/.test(mobile)) {
-        return showToast("Enter valid 10-digit Indian mobile number (starting with 6-9)");
-    }
-    if (!name.trim()) {
-        return showToast("Enter your name");
-    }
-
-    handleSendOtp();
+function handleLogout() {
+    state.user = null;
+    localStorage.removeItem('dah_user');
+    updateNavbarUI();
+    document.getElementById('user-dropdown').classList.add('hidden');
+    showToast("Logged out");
 }
 
 function setupOtpInputs(containerId) {
@@ -1172,7 +1171,7 @@ function addChatMessage(from, mobile, text) {
 
 // --- ADMIN PANEL ---
 function openAdminPanel() {
-    if (!state.user || !state.adminMobile.includes(state.user.mobile)) return;
+    if (!state.user || !state.user.isAdmin) return;
     renderAdminPricing();
     renderAdminProductPricing();
     renderAdminBlocks();
