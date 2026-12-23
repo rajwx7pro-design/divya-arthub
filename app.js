@@ -41,7 +41,7 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "images/pencil-sketch.svg",
+            image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&h=500&fit=crop&crop=center",
             fallbackImage: "images/pencil-sketch.svg",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
@@ -54,7 +54,7 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "images/blood-sketch.svg",
+            image: "https://images.unsplash.com/photo-1617145747241-6e9c9d794ea7?w=400&h=500&fit=crop&crop=center",
             fallbackImage: "images/blood-sketch.svg",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
@@ -69,7 +69,7 @@ const state = {
             mrp: 4499,
             token: 1199,
             delivery: "On-Site",
-            image: "images/mehandi-design.svg",
+            image: "https://images.unsplash.com/photo-1520773642160-49631908337f?w=400&h=500&fit=crop&crop=center",
             fallbackImage: "images/mehandi-design.svg",
             area: "parbhani-only"
         },
@@ -81,7 +81,7 @@ const state = {
             mrp: 4499,
             token: 1199,
             delivery: "On-Site",
-            image: "images/rangoli-art.svg",
+            image: "https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400&h=500&fit=crop&crop=center",
             fallbackImage: "images/rangoli-art.svg",
             area: "parbhani-only"
         }
@@ -132,8 +132,14 @@ const state = {
     ],
 
     gallery: [
-        "images/gallery-1.svg", "images/gallery-2.svg", "images/gallery-3.svg", "images/gallery-4.svg",
-        "images/gallery-5.svg", "images/gallery-6.svg", "images/gallery-7.svg", "images/gallery-8.svg"
+        "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&h=400&fit=crop&crop=center",
+        "https://images.unsplash.com/photo-1617145747241-6e9c9d794ea7?w=400&h=400&fit=crop&crop=center",
+        "https://images.unsplash.com/photo-1520773642160-49631908337f?w=400&h=400&fit=crop&crop=center",
+        "https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400&h=400&fit=crop&crop=center",
+        "https://images.unsplash.com/photo-1518391846015-557973783341?w=400&h=400&fit=crop&crop=center",
+        "https://images.unsplash.com/photo-1612786482742-6e9c9d794ea7?w=400&h=400&fit=crop&crop=center",
+        "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=400&h=400&fit=crop&crop=center",
+        "https://images.unsplash.com/photo-1602697033576-5f64c1d9a01e?w=400&h=400&fit=crop&crop=center"
     ],
     reviews: [
         { name: "Anjali Sharma", location: "Mumbai", rating: 5, text: "The pencil sketch was so realistic! It was the perfect anniversary gift for my parents.", service: "Pencil Sketch" },
@@ -146,7 +152,8 @@ const state = {
     blocks: JSON.parse(localStorage.getItem('dah_blocks')) || [],
     chats: JSON.parse(localStorage.getItem('dah_chats')) || {},
     adminMobile: ["8928082194", "9307952219"],
-    adminImages: JSON.parse(localStorage.getItem('dah_admin_images')) || {}
+    adminImages: JSON.parse(localStorage.getItem('dah_admin_images')) || {},
+    savedProfiles: JSON.parse(localStorage.getItem('divya_saved_profiles')) || {}
 };
 
 // --- PARBHANI PINCODE VALIDATION ---
@@ -235,6 +242,10 @@ function initApp() {
     renderGallery();
     renderReviews();
     checkNavbarScroll();
+    // Load saved profiles from localStorage (persistent, survives logout)
+    if (!state.savedProfiles) {
+        state.savedProfiles = JSON.parse(localStorage.getItem('divya_saved_profiles')) || {};
+    }
 }
 
 if (document.readyState === 'loading') {
@@ -249,6 +260,8 @@ function initUI() {
     document.getElementById('verify-otp-btn').addEventListener('click', handleVerifyOtp);
     document.getElementById('resend-otp-btn').addEventListener('click', handleResendOtp);
     document.getElementById('back-to-auth').addEventListener('click', () => showAuthStep(1));
+    document.getElementById('save-profile-btn').addEventListener('click', handleSaveProfile);
+    document.getElementById('back-to-otp').addEventListener('click', () => showAuthStep(2));
     document.getElementById('logout-btn').addEventListener('click', handleLogout);
     document.getElementById('my-orders-btn').addEventListener('click', openOrdersModal);
     document.getElementById('chat-btn').addEventListener('click', openChatModal);
@@ -401,15 +414,11 @@ async function sendOtpEmail(email, otp) {
 
 async function handleSendOtp() {
     const email = document.getElementById('auth-email').value.trim().toLowerCase();
-    const name = document.getElementById('auth-name').value.trim();
 
     // Validate email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
         return showToast("Enter a valid Gmail/Email address");
-    }
-    if (!name) {
-        return showToast("Enter your name");
     }
 
     document.getElementById('otp-email-display').textContent = email;
@@ -462,7 +471,6 @@ async function handleSendOtp() {
 
 async function handleVerifyOtp() {
     const email = document.getElementById('auth-email').value.trim().toLowerCase();
-    const name = document.getElementById('auth-name').value.trim();
     const otp = Array.from(document.getElementById('otp-inputs').querySelectorAll('input')).map(i => i.value).join('');
 
     if (otp.length !== 6) {
@@ -485,59 +493,95 @@ async function handleVerifyOtp() {
         return;
     }
 
-    // Valid OTP
-    const verifyBtn = document.getElementById('verify-otp-btn');
-    const btnText = verifyBtn.querySelector('.btn-text');
-    const btnLoading = verifyBtn.querySelector('.btn-loading');
-    verifyBtn.disabled = true;
-    btnText.classList.add('hidden');
-    btnLoading.classList.remove('hidden');
+    // Valid OTP - check if returning user with saved profile
+    clearOtpState();
+    const savedProfile = state.savedProfiles[email];
 
-    try {
+    if (savedProfile && savedProfile.name && savedProfile.mobile) {
+        // Returning user - log in immediately with saved profile
         const isAdmin = email.toLowerCase() === 'rajwx7pro@gmail.com';
-        const newUser = {
-            name,
-            email,
+        const user = {
+            name: savedProfile.name,
+            email: email,
+            mobile: savedProfile.mobile,
             isAdmin
         };
-        state.user = newUser;
-        localStorage.setItem('dah_user', JSON.stringify(newUser));
-        clearOtpState();
-
-        btnText.classList.remove('hidden');
-        btnLoading.classList.add('hidden');
-        verifyBtn.disabled = false;
-
+        state.user = user;
+        localStorage.setItem('dah_user', JSON.stringify(user));
         updateNavbarUI();
         closeModals();
-        showToast("Signed In Successfully!");
-    } catch (error) {
-        console.error('Verification error:', error);
-        btnText.classList.remove('hidden');
-        btnLoading.classList.add('hidden');
-        verifyBtn.disabled = false;
-        showToast('Verification failed. Please try again.');
+        showToast(`Welcome back, ${savedProfile.name}!`);
+    } else {
+        // First-time user - show Step 3 for profile completion
+        showAuthStep(3);
     }
 }
 
 function handleResendOtp() {
     const email = document.getElementById('auth-email').value.trim().toLowerCase();
-    const name = document.getElementById('auth-name').value.trim();
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
         return showToast("Enter a valid Gmail/Email address");
     }
-    if (!name) {
-        return showToast("Enter your name");
-    }
 
     handleSendOtp();
+}
+
+async function handleSaveProfile() {
+    const email = document.getElementById('auth-email').value.trim().toLowerCase();
+    const name = document.getElementById('auth-fullname').value.trim();
+    const mobile = document.getElementById('auth-mobile').value.trim();
+
+    if (!name) {
+        return showToast("Enter your full name");
+    }
+    if (!mobile || !/^[6-9]\d{9}$/.test(mobile)) {
+        return showToast("Enter a valid 10-digit Indian mobile number");
+    }
+
+    const errorEl = document.getElementById('profile-error');
+    errorEl.style.display = 'none';
+
+    const saveBtn = document.getElementById('save-profile-btn');
+    const btnText = saveBtn.querySelector('.btn-text');
+    const btnLoading = saveBtn.querySelector('.btn-loading');
+    saveBtn.disabled = true;
+    btnText.classList.add('hidden');
+    btnLoading.classList.remove('hidden');
+
+    try {
+        const isAdmin = email.toLowerCase() === 'rajwx7pro@gmail.com';
+
+        // Save to persistent profiles
+        state.savedProfiles[email] = { name, mobile, email };
+        localStorage.setItem('divya_saved_profiles', JSON.stringify(state.savedProfiles));
+
+        // Create user session
+        const user = { name, email, mobile, isAdmin };
+        state.user = user;
+        localStorage.setItem('dah_user', JSON.stringify(user));
+
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        saveBtn.disabled = false;
+
+        updateNavbarUI();
+        closeModals();
+        showToast(`Welcome, ${name}!`);
+    } catch (error) {
+        console.error('Profile save error:', error);
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        saveBtn.disabled = false;
+        showToast('Failed to save profile. Please try again.');
+    }
 }
 
 function showAuthStep(step) {
     document.getElementById('auth-step-1').classList.toggle('hidden', step !== 1);
     document.getElementById('auth-step-2').classList.toggle('hidden', step !== 2);
+    document.getElementById('auth-step-3').classList.toggle('hidden', step !== 3);
 
     if (step === 1) {
         clearOtpState();
@@ -548,9 +592,12 @@ function showAuthStep(step) {
         });
         // Focus email input
         setTimeout(() => document.getElementById('auth-email').focus(), 100);
-    } else {
+    } else if (step === 2) {
         // Focus first OTP input
         setTimeout(() => document.querySelector('#otp-inputs input').focus(), 100);
+    } else if (step === 3) {
+        // Focus name input
+        setTimeout(() => document.getElementById('auth-fullname').focus(), 100);
     }
 }
 
@@ -580,6 +627,7 @@ function startResendTimer() {
 function handleLogout() {
     state.user = null;
     localStorage.removeItem('dah_user');
+    // Note: divya_saved_profiles is kept intact in localStorage
     updateNavbarUI();
     document.getElementById('user-dropdown').classList.add('hidden');
     showToast("Logged out");
@@ -682,9 +730,10 @@ function openBooking(serviceId) {
     document.getElementById('booking-title').textContent = `Book ${activeService.name}`;
     bookingStep = 1;
 
-    // Auto-fill user details
-    document.getElementById('booking-name').value = state.user.name || '';
-    document.getElementById('booking-mobile').value = state.user.mobile || '';
+    // Auto-fill user details from saved profile
+    const savedProfile = state.savedProfiles[state.user.email?.toLowerCase()];
+    const userName = state.user.name || savedProfile?.name || '';
+    const userMobile = state.user.mobile || savedProfile?.mobile || '';
 
     // UI setup
     const sizeSelect = document.getElementById('booking-size-variant');
@@ -709,10 +758,10 @@ function openBooking(serviceId) {
     // Clear validation message
     document.getElementById('parbhani-validation-msg').classList.add('hidden');
 
-    // Clear form
+    // Clear form but keep name/mobile
     document.getElementById('booking-form').reset();
-    document.getElementById('booking-name').value = state.user.name || '';
-    document.getElementById('booking-mobile').value = state.user.mobile || '';
+    document.getElementById('booking-name').value = userName;
+    document.getElementById('booking-mobile').value = userMobile;
 
     updateTimeSlots();
     updateBookingPrice();
@@ -887,9 +936,10 @@ function openProductOrder(productId) {
     document.getElementById('product-order-title').textContent = `Order ${activeProduct.name}`;
     productOrderStep = 1;
 
-    // Auto-fill user details
-    document.getElementById('product-order-name').value = state.user.name || '';
-    document.getElementById('product-order-mobile').value = state.user.mobile || '';
+    // Auto-fill user details from saved profile
+    const savedProfile = state.savedProfiles[state.user.email?.toLowerCase()];
+    const userName = state.user.name || savedProfile?.name || '';
+    const userMobile = state.user.mobile || savedProfile?.mobile || '';
 
     // Product preview
     const imgSrc = state.adminImages[activeProduct.name] || activeProduct.image;
@@ -902,8 +952,8 @@ function openProductOrder(productId) {
 
     // Clear form but keep name/mobile
     document.getElementById('product-order-form').reset();
-    document.getElementById('product-order-name').value = state.user.name || '';
-    document.getElementById('product-order-mobile').value = state.user.mobile || '';
+    document.getElementById('product-order-name').value = userName;
+    document.getElementById('product-order-mobile').value = userMobile;
     document.getElementById('product-order-quantity').value = 1;
 
     history.pushState({ modal: 'product-order', step: 1 }, '', '#product-order');

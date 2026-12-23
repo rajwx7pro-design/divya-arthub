@@ -160,19 +160,14 @@
         <div class="modal-content auth-content">
             <button class="close-btn modal-close" type="button"><i class="fa-solid fa-xmark"></i></button>
 
-            <!-- Step 1: Name & Email -->
+            <!-- Step 1: Email Only -->
             <div id="auth-step-1">
                 <h3>Sign In to Your Studio</h3>
-                <p class="form-hint">Enter your name and Gmail/Email address to receive a 6-digit OTP</p>
-
-                <div class="form-group">
-                    <label>Full Name</label>
-                    <input type="text" id="auth-name" placeholder="Your Name" required>
-                </div>
+                <p class="form-hint">Enter your email address to receive a 6-digit OTP</p>
 
                 <div class="form-group">
                     <label>Email Address</label>
-                    <input type="email" id="auth-email" placeholder="your@gmail.com" required>
+                    <input type="email" id="auth-email" placeholder="your@gmail.com" required autocomplete="email">
                 </div>
 
                 <button type="button" class="btn btn-primary btn-block" id="send-otp-btn">
@@ -203,6 +198,30 @@
                 </div>
                 <button type="button" class="btn btn-ghost btn-sm" id="back-to-auth">← Change Email</button>
                 <p class="form-hint" id="otp-error" style="color: #ff6b6b; text-align:center; margin-top:12px; display:none;"></p>
+            </div>
+
+            <!-- Step 3: First-Time Profile Completion (Name & Mobile) -->
+            <div id="auth-step-3" class="hidden">
+                <h3>Complete Your Profile</h3>
+                <p class="form-hint">First time here? Please enter your details to continue.</p>
+
+                <div class="form-group">
+                    <label>Full Name <span class="required">*</span></label>
+                    <input type="text" id="auth-fullname" placeholder="Enter your full name" required autocomplete="name">
+                </div>
+
+                <div class="form-group">
+                    <label>Mobile Number <span class="required">*</span></label>
+                    <input type="tel" id="auth-mobile" placeholder="10-digit WhatsApp / Mobile number" maxlength="10" pattern="[6-9]\d{9}" required autocomplete="tel">
+                    <p class="form-hint" style="margin-top:4px;">Used for order updates & WhatsApp coordination</p>
+                </div>
+
+                <button type="button" class="btn btn-primary btn-block" id="save-profile-btn">
+                    <span class="btn-text">Save &amp; Continue</span>
+                    <span class="btn-loading hidden"><i class="fa-solid fa-spinner fa-spin"></i> Saving...</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="back-to-otp">← Back to OTP</button>
+                <p class="form-hint" id="profile-error" style="color: #ff6b6b; text-align:center; margin-top:12px; display:none;"></p>
             </div>
         </div>
     </div>
