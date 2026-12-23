@@ -49,8 +49,8 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "service/pencil-sketch.png",
-            fallbackImage: "service/pencil-sketch.png",
+            image: "image/service/pencil-sketch.png",
+            fallbackImage: "image/service/pencil-sketch.png",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
             a4token: 799, a3token: 999,
@@ -62,8 +62,8 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "service/blood-sketch.png",
-            fallbackImage: "service/blood-sketch.png",
+            image: "image/service/blood-sketch.png",
+            fallbackImage: "image/service/blood-sketch.png",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
             a4token: 799, a3token: 999,
@@ -77,8 +77,8 @@ const state = {
             mrp: 4499,
             token: 1199,
             delivery: "On-Site",
-            image: "service/mehandi-design.png",
-            fallbackImage: "service/mehandi-design.png",
+            image: "image/service/mehandi-design.png",
+            fallbackImage: "image/service/mehandi-design.png",
             area: "parbhani-only"
         },
         {
@@ -89,20 +89,20 @@ const state = {
             mrp: 4499,
             token: 1199,
             delivery: "On-Site",
-            image: "service/rangoli-art.png",
-            fallbackImage: "service/rangoli-art.png",
+            image: "image/service/rangoli-art.png",
+            fallbackImage: "image/service/rangoli-art.png",
             area: "parbhani-only"
         }
     ],
 
-    // Products (Traditional & Handmade Jewellery) - 5 exact pieces from images/product/
+    // Products (Traditional & Handmade Jewellery) - 5 exact pieces from image/product/
     products: [
         {
             id: 'p1',
             name: "Kesar-Moti Vati Saaj Set (Necklace & Earrings)",
             price: 149,
             mrp: 299,
-            image: "images/product/Kesar-Moti Vati Saaj Set Necklace Earrings.png",
+            image: "image/product/Kesar-Moti Vati Saaj Set Necklace Earrings.png",
             fallbackImage: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
@@ -111,7 +111,7 @@ const state = {
             name: "Kesar Moti Saaj Necklace and Earrings",
             price: 149,
             mrp: 299,
-            image: "images/product/kesar moti Saaj Nacklace and Earrings.png",
+            image: "image/product/kesar moti Saaj Nacklace and Earrings.png",
             fallbackImage: "https://images.unsplash.com/photo-1599643478518-17458e7b48a7?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
@@ -120,7 +120,7 @@ const state = {
             name: "Niharika Moti Saaj Set (Necklace and Earrings)",
             price: 149,
             mrp: 299,
-            image: "images/product/Niharika Moti Saaj Set Nacklace and Earrings.png",
+            image: "image/product/Niharika Moti Saaj Set Nacklace and Earrings.png",
             fallbackImage: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
@@ -129,7 +129,7 @@ const state = {
             name: "Panchamrit Moti Phool Set (Necklace, Earrings and Ring)",
             price: 149,
             mrp: 299,
-            image: "images/product/Panchamrit Moti Phool Set (Necklace, Earrings and Ring).png",
+            image: "image/product/Panchamrit Moti Phool Set (Necklace, Earrings and Ring).png",
             fallbackImage: "https://images.unsplash.com/photo-1630019852942-f89202989a53?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
@@ -138,7 +138,7 @@ const state = {
             name: "Rani-Moti Chinchpeti Set (Earrings and Ring)",
             price: 149,
             mrp: 299,
-            image: "images/product/Rani-Moti Chinchpeti Set  Earrings and Ring.png",
+            image: "image/product/Rani-Moti Chinchpeti Set  Earrings and Ring.png",
             fallbackImage: "https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         }
