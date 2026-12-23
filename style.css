@@ -518,7 +518,7 @@ h1, h2, h3, h4, h5, h6, .logo-text, .section-title {
     aspect-ratio: 4/5;
     overflow: hidden;
     position: relative;
-    background: var(--midnight-slate);
+    background: linear-gradient(135deg, #1a1a1a 0%, #2d2510 50%, #1a1a1a 100%);
 }
 
 .service-img img {

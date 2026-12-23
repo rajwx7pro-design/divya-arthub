@@ -9,7 +9,7 @@ const EMAILJS_CONFIG = {
     templateId: "template_7t07c47"
 };
 
-// Initialize EmailJS
+// Initialize EmailJS - safe to call multiple times
 function initEmailJS() {
     if (typeof emailjs !== 'undefined') {
         emailjs.init({ publicKey: EMAILJS_CONFIG.publicKey });
@@ -19,6 +19,14 @@ function initEmailJS() {
         console.warn('EmailJS SDK not loaded');
         return false;
     }
+}
+
+// Ensure EmailJS is initialized before sending
+function ensureEmailJS() {
+    if (!emailJSEnabled) {
+        emailJSEnabled = initEmailJS();
+    }
+    return emailJSEnabled;
 }
 
 let emailJSEnabled = false;
@@ -41,8 +49,8 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&h=500&fit=crop&crop=center",
-            fallbackImage: "images/pencil-sketch.svg",
+            image: "service/pencil-sketch.png",
+            fallbackImage: "service/pencil-sketch.png",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
             a4token: 799, a3token: 999,
@@ -54,8 +62,8 @@ const state = {
             category: "sketch",
             baseRate: 18,
             delivery: "5-7 days",
-            image: "https://images.unsplash.com/photo-1617145747241-6e9c9d794ea7?w=400&h=500&fit=crop&crop=center",
-            fallbackImage: "images/blood-sketch.svg",
+            image: "service/blood-sketch.png",
+            fallbackImage: "service/blood-sketch.png",
             a4price: 1999, a3price: 2499,
             a4mrp: 2999, a3mrp: 3749,
             a4token: 799, a3token: 999,
@@ -69,8 +77,8 @@ const state = {
             mrp: 4499,
             token: 1199,
             delivery: "On-Site",
-            image: "https://images.unsplash.com/photo-1520773642160-49631908337f?w=400&h=500&fit=crop&crop=center",
-            fallbackImage: "images/mehandi-design.svg",
+            image: "service/mehandi-design.png",
+            fallbackImage: "service/mehandi-design.png",
             area: "parbhani-only"
         },
         {
@@ -81,8 +89,8 @@ const state = {
             mrp: 4499,
             token: 1199,
             delivery: "On-Site",
-            image: "https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400&h=500&fit=crop&crop=center",
-            fallbackImage: "images/rangoli-art.svg",
+            image: "service/rangoli-art.png",
+            fallbackImage: "service/rangoli-art.png",
             area: "parbhani-only"
         }
     ],
@@ -95,6 +103,7 @@ const state = {
             price: 149,
             mrp: 299,
             image: "images/product/Kesar-Moti Vati Saaj Set Necklace Earrings.png",
+            fallbackImage: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
         {
@@ -103,6 +112,7 @@ const state = {
             price: 149,
             mrp: 299,
             image: "images/product/kesar moti Saaj Nacklace and Earrings.png",
+            fallbackImage: "https://images.unsplash.com/photo-1599643478518-17458e7b48a7?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
         {
@@ -111,6 +121,7 @@ const state = {
             price: 149,
             mrp: 299,
             image: "images/product/Niharika Moti Saaj Set Nacklace and Earrings.png",
+            fallbackImage: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
         {
@@ -119,6 +130,7 @@ const state = {
             price: 149,
             mrp: 299,
             image: "images/product/Panchamrit Moti Phool Set (Necklace, Earrings and Ring).png",
+            fallbackImage: "https://images.unsplash.com/photo-1630019852942-f89202989a53?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         },
         {
@@ -127,20 +139,11 @@ const state = {
             price: 149,
             mrp: 299,
             image: "images/product/Rani-Moti Chinchpeti Set  Earrings and Ring.png",
+            fallbackImage: "https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=400&h=500&fit=crop&crop=center",
             delivery: "3-5 days"
         }
     ],
 
-    gallery: [
-        "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&h=400&fit=crop&crop=center",
-        "https://images.unsplash.com/photo-1617145747241-6e9c9d794ea7?w=400&h=400&fit=crop&crop=center",
-        "https://images.unsplash.com/photo-1520773642160-49631908337f?w=400&h=400&fit=crop&crop=center",
-        "https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=400&h=400&fit=crop&crop=center",
-        "https://images.unsplash.com/photo-1518391846015-557973783341?w=400&h=400&fit=crop&crop=center",
-        "https://images.unsplash.com/photo-1612786482742-6e9c9d794ea7?w=400&h=400&fit=crop&crop=center",
-        "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=400&h=400&fit=crop&crop=center",
-        "https://images.unsplash.com/photo-1602697033576-5f64c1d9a01e?w=400&h=400&fit=crop&crop=center"
-    ],
     reviews: [
         { name: "Anjali Sharma", location: "Mumbai", rating: 5, text: "The pencil sketch was so realistic! It was the perfect anniversary gift for my parents.", service: "Pencil Sketch" },
         { name: "Rahul Verma", location: "Delhi", rating: 5, text: "The blood art keepsake is incredibly unique. Divya's attention to detail is mind-blowing!", service: "Blood Sketch" },
@@ -239,7 +242,6 @@ function initApp() {
     initUI();
     renderServices();
     renderProducts();
-    renderGallery();
     renderReviews();
     checkNavbarScroll();
     // Load saved profiles from localStorage (persistent, survives logout)
@@ -435,6 +437,11 @@ async function handleSendOtp() {
     document.getElementById('otp-error').style.display = 'none';
 
     try {
+        // Ensure EmailJS is initialized (lazy init if CDN loaded async)
+        if (!ensureEmailJS()) {
+            throw new Error('EmailJS failed to initialize');
+        }
+
         const otp = generateOtp();
         await sendOtpEmail(email, otp);
         setOtpState(email, otp);
@@ -697,10 +704,11 @@ function renderProducts() {
     const grid = document.getElementById('products-grid');
     grid.innerHTML = state.products.map(p => {
         const imgSrc = state.adminImages[p.name] || p.image;
+        const fallbackSrc = p.fallbackImage || "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&h=500&fit=crop&crop=center";
         return `
         <div class="product-card" data-product-id="${p.id}">
             <div class="product-img">
-                <img src="${imgSrc}" alt="${p.name}" onerror="this.onerror=null; this.src='images/handmade-jewellery.svg';">
+                <img src="${imgSrc}" alt="${p.name}" onerror="this.onerror=null; this.src='${fallbackSrc}';">
                 <span class="product-badge badge-all-india">All Over India Delivery</span>
             </div>
             <div class="product-info">
@@ -943,7 +951,8 @@ function openProductOrder(productId) {
 
     // Product preview
     const imgSrc = state.adminImages[activeProduct.name] || activeProduct.image;
-    document.getElementById('product-order-preview').innerHTML = `<img src="${imgSrc}" alt="${activeProduct.name}" onerror="this.onerror=null; this.src='images/handmade-jewellery.svg';">`;
+    const fallbackSrc = activeProduct.fallbackImage || "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&h=500&fit=crop&crop=center";
+    document.getElementById('product-order-preview').innerHTML = `<img src="${imgSrc}" alt="${activeProduct.name}" onerror="this.onerror=null; this.src='${fallbackSrc}';">`;
 
     // Reset quantity
     document.getElementById('product-order-quantity').value = 1;
@@ -1092,40 +1101,6 @@ function whatsappHandoff() {
     text += `\n\nPlease confirm my ${order.type === 'product' ? 'delivery' : 'slot'}`;
 
     window.open(`https://wa.me/919307952219?text=${encodeURIComponent(text)}`, '_blank');
-}
-
-// --- GALLERY ---
-function renderGallery() {
-    const grid = document.getElementById('gallery-grid');
-    grid.innerHTML = state.gallery.map(img => `
-        <div class="gallery-item" onclick="openLightbox('${img}')">
-            <div class="gallery-img">
-                <img src="${img}" alt="Portfolio piece">
-                <div class="gallery-overlay">
-                    <div class="gallery-info">
-                        <h4>Studio Work</h4>
-                        <p>Tap to view</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    `).join('');
-}
-
-function openLightbox(imgSrc) {
-    const modal = document.createElement('div');
-    modal.className = 'modal active';
-    modal.innerHTML = `
-        <div class="modal-content lightbox-content">
-            <button class="close-btn modal-close"><i class="fa-solid fa-xmark"></i></button>
-            <img src="${imgSrc}" alt="Full view" style="max-width:100%; max-height:80vh; border-radius:var(--radius-lg);">
-        </div>
-    `;
-    document.body.appendChild(modal);
-    modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
-    modal.addEventListener('click', (e) => { if(e.target === modal) modal.remove(); });
-    lockBodyScroll(true);
-    history.pushState({ modal: 'lightbox' }, '', '#lightbox');
 }
 
 // --- REVIEWS ---
