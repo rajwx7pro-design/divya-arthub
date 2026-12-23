@@ -681,7 +681,11 @@ function renderServices() {
                 <div class="price-row"><span class="price-token">Booking Token: ₹${s.token}</span></div>
             `;
         }
-        const imgSrc = state.adminImages[s.name] || s.image;
+        // Check if admin image is an external URL for the 4 core services - if so, ignore it and use local
+        const adminImg = state.adminImages[s.name];
+        const isExternalUrl = adminImg && (adminImg.startsWith('http://') || adminImg.startsWith('https://'));
+        const coreServices = ['Pencil Sketch', 'Blood Sketch', 'Mehandi Design', 'Rangoli Art'];
+        const imgSrc = (coreServices.includes(s.name) && isExternalUrl) ? s.image : (adminImg || s.image);
         return `
         <div class="service-card">
             <div class="service-img">
@@ -1226,6 +1230,7 @@ function switchAdminTab(e) {
 // Admin Pricing - Services
 function renderAdminPricing() {
     const container = document.getElementById('pricing-table');
+    const coreServices = ['Pencil Sketch', 'Blood Sketch', 'Mehandi Design', 'Rangoli Art'];
     container.innerHTML = `
         <table class="pricing-table">
             <thead>
@@ -1241,7 +1246,9 @@ function renderAdminPricing() {
             </thead>
             <tbody>
                 ${state.services.map(s => {
-                    const customImg = state.adminImages[s.name] || s.image;
+                    const adminImg = state.adminImages[s.name];
+                    const isExternalUrl = adminImg && (adminImg.startsWith('http://') || adminImg.startsWith('https://'));
+                    const customImg = (coreServices.includes(s.name) && isExternalUrl) ? s.image : (adminImg || s.image);
                     return `
                     <tr data-product="${s.name}">
                         <td><img src="${customImg}" alt="${s.name}" style="width:60px;height:75px;object-fit:cover;border-radius:8px;"></td>
