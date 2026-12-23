@@ -378,6 +378,14 @@ function setOtpState(email, otp) {
     otpState.email = email;
     otpState.otp = otp;
     otpState.expiry = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    // Persist to sessionStorage so it survives tab reload (e.g., user switching to Gmail app)
+    const pendingOtp = {
+        email: email.trim().toLowerCase(),
+        otp: String(otp),
+        expiresAt: otpState.expiry
+    };
+    sessionStorage.setItem('divya_pending_otp', JSON.stringify(pendingOtp));
 }
 
 function clearOtpState() {
@@ -388,16 +396,53 @@ function clearOtpState() {
         clearInterval(otpState.resendTimer);
         otpState.resendTimer = null;
     }
+    // Clear sessionStorage as well
+    sessionStorage.removeItem('divya_pending_otp');
+}
+
+// Load pending OTP from sessionStorage (fallback for tab reload scenarios)
+function loadPendingOtpFromStorage() {
+    try {
+        const stored = sessionStorage.getItem('divya_pending_otp');
+        if (!stored) return null;
+        const parsed = JSON.parse(stored);
+        if (!parsed || !parsed.email || !parsed.otp || !parsed.expiresAt) return null;
+        return parsed;
+    } catch (e) {
+        console.warn('Failed to parse sessionStorage OTP:', e);
+        return null;
+    }
+}
+
+function getOtpState() {
+    // First check in-memory state
+    if (otpState.otp && otpState.email && otpState.expiry > Date.now()) {
+        return otpState;
+    }
+    // Fallback to sessionStorage if memory was reset
+    const stored = loadPendingOtpFromStorage();
+    if (stored && stored.expiresAt > Date.now()) {
+        return {
+            email: stored.email,
+            otp: stored.otp,
+            expiry: stored.expiresAt
+        };
+    }
+    return null;
 }
 
 function isOtpValid(inputOtp) {
-    if (!otpState.otp || !otpState.email) return false;
-    if (Date.now() > otpState.expiry) return false;
-    return otpState.otp === inputOtp;
+    const state = getOtpState();
+    if (!state) return false;
+    const storedOtp = String(state.otp).trim();
+    const normalizedInput = inputOtp.replace(/\D/g, '').trim();
+    return storedOtp === normalizedInput;
 }
 
 function isOtpExpired() {
-    return Date.now() > otpState.expiry;
+    const state = getOtpState();
+    if (!state) return true;
+    return Date.now() > state.expiry;
 }
 
 async function sendOtpEmail(email, otp) {
@@ -478,15 +523,16 @@ async function handleSendOtp() {
 
 async function handleVerifyOtp() {
     const email = document.getElementById('auth-email').value.trim().toLowerCase();
-    const otp = Array.from(document.getElementById('otp-inputs').querySelectorAll('input')).map(i => i.value).join('');
+    const enteredOtp = Array.from(document.getElementById('otp-inputs').querySelectorAll('input')).map(i => i.value).join('');
 
-    if (otp.length !== 6) {
+    if (enteredOtp.length !== 6) {
         return showToast("Enter 6-digit OTP");
     }
 
     const errorEl = document.getElementById('otp-error');
     errorEl.style.display = 'none';
 
+    // Check expiry
     if (isOtpExpired()) {
         errorEl.textContent = 'OTP has expired. Please request a new one.';
         errorEl.style.display = 'block';
@@ -494,14 +540,33 @@ async function handleVerifyOtp() {
         return;
     }
 
-    if (!isOtpValid(otp)) {
+    // Get OTP state (from memory or sessionStorage fallback)
+    const otpState = getOtpState();
+    if (!otpState) {
+        errorEl.textContent = 'OTP not found. Please request a new one.';
+        errorEl.style.display = 'block';
+        return;
+    }
+
+    // Compare emails case-insensitively
+    if (otpState.email.toLowerCase() !== email) {
+        errorEl.textContent = 'Email mismatch. Please try again.';
+        errorEl.style.display = 'block';
+        return;
+    }
+
+    // Compare OTPs (normalize both)
+    const storedOtp = String(otpState.otp).trim();
+    const normalizedInput = enteredOtp.replace(/\D/g, '').trim();
+
+    if (storedOtp !== normalizedInput) {
         errorEl.textContent = 'Invalid OTP. Please check the 6-digit code and try again.';
         errorEl.style.display = 'block';
         return;
     }
 
     // Valid OTP - check if returning user with saved profile
-    clearOtpState();
+    clearOtpState(); // Clears both memory and sessionStorage
     const savedProfile = state.savedProfiles[email];
 
     if (savedProfile && savedProfile.name && savedProfile.mobile) {
@@ -591,7 +656,7 @@ function showAuthStep(step) {
     document.getElementById('auth-step-3').classList.toggle('hidden', step !== 3);
 
     if (step === 1) {
-        clearOtpState();
+        clearOtpState(); // Clears both memory and sessionStorage
         // Clear OTP inputs
         document.querySelectorAll('#otp-inputs input').forEach(input => {
             input.value = '';
@@ -655,6 +720,19 @@ function setupOtpInputs(containerId) {
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace' && !input.value && index > 0) {
                 inputs[index - 1].focus();
+            }
+        });
+        // Handle paste: distribute 6 digits across 6 inputs
+        input.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').trim();
+            if (pastedData.length >= 6) {
+                const sixDigits = pastedData.slice(0, 6);
+                inputs.forEach((inp, i) => {
+                    inp.value = sixDigits[i] || '';
+                    inp.classList.add('filled');
+                });
+                inputs[5].focus();
             }
         });
     });
